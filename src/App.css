@@ -1,0 +1,9 @@
+.panel-layout { display: flex; gap: 24px; }
+.panel-body { flex: 1; min-width: 0; }
+.sidebar { display: flex; gap: 12px;
+  flex-direction: column; }
+@media (max-width: 700px) {
+  .panel-layout { flex-direction: column; }
+  .sidebar { flex-direction: row;
+    flex-wrap: wrap; }
+}
