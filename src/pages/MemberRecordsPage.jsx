@@ -1,4 +1,6 @@
 // Seçilen üyenin ders kayıtlarını, aylık ücretini ve dönem aidatını yönetir.
+// (DEĞİŞTİ) Üye aidatı adresi #dues yerine #member-dues/{id} oldu; #dues artık tüm aidatları listeler.
+// memberId, adresteki # işaretinden sonraki parametreden gelir (App.jsx → route.split('/')).
 import { useCallback, useState } from 'react';
 import { money, studioDate } from '../api.js';
 import { getLessonTypes } from '../services/catalog.service.js';
@@ -182,7 +184,7 @@ function Dues({ memberId }) {
 export default function MemberRecordsPage({ kind, memberId }) {
   const members = useResource(getMembers);
   const [revision, setRevision] = useState(0);
-  const isDues = kind === 'dues';
+  const isDues = kind === 'member-dues';
   return (
     <>
       <PageHeading
@@ -193,6 +195,7 @@ export default function MemberRecordsPage({ kind, memberId }) {
             : 'Üyelerin katıldığı ders türlerini yönetin.'
         }
       >
+        {isDues && <a className="button secondary" href="#dues">Tüm aidatlar</a>}
         <button
           className="button secondary"
           onClick={() => {
