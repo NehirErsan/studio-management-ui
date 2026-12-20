@@ -22,6 +22,12 @@ export function updateMember(memberId, name) {
   });
 }
 
+// (EKLENDİ) Üyeyi KİMLİĞİYLE siler → Network'te DELETE deleteMember/{id}, başarılıysa 204.
+// memberId, MembersPage'de tıklanan satırdaki member.id değerinden gelir.
+export function deleteMember(memberId) {
+  return request(`/api/members/deleteMember/${memberId}`, { method: 'DELETE' });
+}
+
 export function getMemberLessons(memberId, options) {
   return request(`/api/members/getMemberLessons/${memberId}`, options);
 }
