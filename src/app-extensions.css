@@ -37,7 +37,7 @@
 .week-nav { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .week-nav strong { min-width: 190px; text-align: center; font-size: .92rem; }
 .week-scroll { overflow-x: auto; padding: 0 18px 18px; }
-.week-grid { display: grid; grid-template-columns: repeat(7, minmax(150px, 1fr)); gap: 10px; min-width: 1080px; }
+.week-grid { display: grid; grid-template-columns: repeat(7, minmax(118px, 1fr)); gap: 8px; min-width: 860px; }
 .week-day { background: #f6f6ef; border: 1px solid var(--border); border-radius: 12px; padding: 10px; min-height: 170px; display: flex; flex-direction: column; gap: 8px; }
 .week-day.is-today { border-color: #6c9176; box-shadow: inset 0 3px #e6a88b; }
 .week-day header { font-size: .8rem; font-weight: 700; color: #425a49; text-transform: capitalize; display: flex; justify-content: space-between; gap: 6px; }
