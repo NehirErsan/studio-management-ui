@@ -1,4 +1,4 @@
-// (EKLENDİ) Üst çubuktaki tema seçici: Fildişi (açık) ve Gece (koyu). Veri istemez; seçimi üst bileşene bildirir.
+// (EKLENDİ) Üst çubuktaki tema seçici: Bordo (açık) ve Antrasit (koyu). Veri istemez; seçimi üst bileşene bildirir.
 import { THEMES } from '../hooks/useTheme.js';
 
 export default function ThemeToggle({ theme, onChange }) {
