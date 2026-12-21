@@ -3,6 +3,7 @@
 import { useCallback, useState } from 'react';
 import { dateTimeLabel, money, periodLabel, studioDate } from '../api.js';
 import { createDue, deleteDue, getDues, updateDueStatus } from '../services/due.service.js';
+import { dueStatus, methodLabel } from './MemberProfilePage.jsx';
 import { getMembers } from '../services/member.service.js';
 import useResource from '../hooks/useResource.js';
 import { ErrorMessage, PageHeading, Resource } from '../components/Feedback.jsx';
@@ -11,7 +12,9 @@ import ConfirmDialog from '../components/ConfirmDialog.jsx';
 import Icon from '../components/Icon.jsx';
 import { validatePeriod, validateRequired } from '../utils/validation.js';
 
-const statusOptions = [['', 'Tümü'], ['pending', 'Bekleyen'], ['paid', 'Ödenen']];
+// (DEĞİŞTİ) "Gecikti": ödenmemiş ve Stüdyo Ayarları'ndaki son ödeme günü geçmiş aidat (API hesaplar).
+const statusOptions = [['', 'Tümü'], ['pending', 'Bekleyen'], ['overdue', 'Geciken'], ['paid', 'Ödenen']];
+const methods = [['nakit', 'Nakit'], ['kart', 'Kart'], ['havale', 'Havale / EFT']];
 
 function NewDueForm({ defaultPeriod, onSaved, onCancel }) {
   const members = useResource(getMembers);
@@ -20,12 +23,13 @@ function NewDueForm({ defaultPeriod, onSaved, onCancel }) {
     <p className="muted">Aynı üyeye aynı dönem için ikinci kayıt açılamaz; mevcut kaydın durumunu listeden değiştirin.</p>
     <Resource resource={members} empty="Aidat eklemek için önce üye ekleyin.">{(items) =>
       <EditForm
-        initial={{ memberId: '', period: defaultPeriod, amount: '', isPaid: false }}
+        initial={{ memberId: '', period: defaultPeriod, amount: '', isPaid: false, paymentMethod: 'nakit' }}
         fields={[
           { name: 'memberId', label: 'Üye', type: 'select', required: true, options: items.map((m) => ({ id: m.id, name: `${m.name} · #${m.id}` })), validate: (v) => validateRequired(v, 'Üye') },
           { name: 'period', label: 'Dönem', type: 'month', required: true, validate: validatePeriod },
           amountField('amount', 'Tutar (₺)', { positive: true }),
           { name: 'isPaid', label: 'Ödendi olarak kaydet', type: 'checkbox' },
+          { name: 'paymentMethod', label: 'Ödeme yöntemi (ödendiyse)', type: 'select', options: methods.map(([id, name]) => ({ id, name })) },
         ]}
         label="Aidatı ekle"
         onCancel={onCancel}
@@ -43,6 +47,7 @@ export default function DuesPage({ memberId }) {
   const [rowBusy, setRowBusy] = useState('');
   const [rowError, setRowError] = useState(null);
   const [notice, setNotice] = useState('');
+  const [method, setMethod] = useState({});   // satır → seçilen ödeme yöntemi
   const loadDues = useCallback((options) => getDues({ period, status, memberId }, options), [period, status, memberId]);
   const dues = useResource(loadDues);
 
@@ -51,8 +56,9 @@ export default function DuesPage({ memberId }) {
     const key = `${due.memberId}:${due.period}`;
     setRowBusy(key); setRowError(null); setNotice('');
     try {
-      await updateDueStatus(due.memberId, due.period, !due.isPaid);
-      setNotice(`${due.memberName} · ${periodLabel(due.period)} aidatı "${due.isPaid ? 'Bekliyor' : 'Ödendi'}" olarak işaretlendi.`);
+      const chosen = method[key] || 'nakit';
+      await updateDueStatus(due.memberId, due.period, !due.isPaid, due.isPaid ? undefined : chosen);
+      setNotice(`${due.memberName} · ${periodLabel(due.period)} aidatı "${due.isPaid ? 'Bekliyor' : `Ödendi (${methodLabel[chosen]})`}" olarak işaretlendi.`);
       dues.reload();
     } catch (failure) { setRowError(failure); }
     finally { setRowBusy(''); }
@@ -68,7 +74,7 @@ export default function DuesPage({ memberId }) {
     {creating && <NewDueForm defaultPeriod={period || studioDate().slice(0, 7)} onCancel={() => setCreating(false)} onSaved={(saved) => {
       setCreating(false);
       setPeriod(saved.period);
-      setNotice(`${saved.memberName} için ${periodLabel(saved.period)} aidatı eklendi (${saved.isPaid ? 'Ödendi' : 'Bekliyor'}).`);
+      setNotice(`${saved.memberName} için ${periodLabel(saved.period)} aidatı eklendi (${saved.isPaid ? 'Ödendi' : saved.status === 'overdue' ? 'Gecikti' : 'Bekliyor'}).`);
       dues.reload();
     }} />}
     <section className="panel filter-panel">
@@ -86,15 +92,17 @@ export default function DuesPage({ memberId }) {
       <div className="panel-heading"><h2>{period ? `${periodLabel(period)} aidatları` : 'Tüm aidatlar'}</h2></div>
       <Resource resource={dues} empty="Seçilen filtrelere uygun aidat kaydı yok. “Yeni aidat” ile ekleyebilirsiniz.">{(data) =>
         <div className="table-scroll" role="region" aria-label="Aidat listesi" tabIndex="0"><table>
-          <thead><tr><th>Üye</th><th>Dönem</th><th>Tutar</th><th>Durum</th><th>Ödeme tarihi</th><th><span className="sr-only">İşlemler</span></th></tr></thead>
+          <thead><tr><th>Üye</th><th>Dönem</th><th>Tutar</th><th>Durum</th><th>Ödeme</th><th><span className="sr-only">İşlemler</span></th></tr></thead>
           <tbody>{data.map((due) => {
             const key = `${due.memberId}:${due.period}`;
             return <tr key={key}>
               <td className="lesson-name"><a href={`#member-dues/${due.memberId}`}>{due.memberName}</a> <small>#{due.memberId}</small></td>
               <td>{periodLabel(due.period)}</td>
               <td>{money(due.amount)}</td>
-              <td><span className={`badge ${due.isPaid ? 'paid' : 'unpaid'}`}>{due.isPaid ? 'Ödendi' : 'Bekliyor'}</span></td>
-              <td>{dateTimeLabel(due.paidAt)}</td>
+              <td><span className={`badge ${(dueStatus[due.status] ?? dueStatus.pending)[1]}`}>{(dueStatus[due.status] ?? dueStatus.pending)[0]}</span>{!due.isPaid && due.dueDate && <small className="cell-sub">Son gün {due.dueDate.split('-').reverse().join('.')}</small>}</td>
+              <td>{due.isPaid
+                ? <span>{dateTimeLabel(due.paidAt)}<small className="cell-sub">{methodLabel[due.paymentMethod] ?? 'Yöntem belirtilmedi'}</small></span>
+                : <select className="compact-select" aria-label="Ödeme yöntemi" value={method[key] || 'nakit'} onChange={(e) => setMethod({ ...method, [key]: e.target.value })}>{methods.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select>}</td>
               <td><div className="row-actions">
                 <button className="text-button" disabled={rowBusy === key} onClick={() => toggle(due)}>
                   {rowBusy === key ? 'Kaydediliyor…' : due.isPaid ? 'Bekliyor yap' : 'Ödendi işaretle'}
