@@ -33,10 +33,31 @@ export default function JourneyView({ journey, goalActions, noteActions, goalFor
         <div className="journey-facts">
           <span><Icon name="calendar" size={16} />Başlangıç: <strong>{dateLabel(journey.journeyStart)}</strong></span>
           <span><Icon name="award" size={16} />Rozet: <strong>{earned} / {journey.badges.length}</strong></span>
+          <span><Icon name="target" size={16} />Tamamlanan hedef: <strong>{journey.completedGoals} / {journey.goals.length}</strong></span>
           <span><Icon name="clock" size={16} />Yaklaşan: <strong>{journey.upcomingCount} ders</strong></span>
         </div>
       </div>
       <Ring value={journey.totalAttended} target={journey.nextMilestone.target} percent={journey.nextMilestone.percent} />
+    </section>
+
+    <section className="panel journey-panel milestone-panel">
+      <div className="first-lesson">
+        <span className="eyebrow">İLK DERSİM</span>
+        {journey.firstLesson ? <>
+          <span className="date-chip big"><strong>{new Date(`${journey.firstLesson.date}T12:00:00`).getDate()}</strong><small>{new Intl.DateTimeFormat('tr-TR', { month: 'short', year: 'numeric' }).format(new Date(`${journey.firstLesson.date}T12:00:00`))}</small></span>
+          <div><strong>{journey.firstLesson.lesson}</strong><small>{dateLabel(journey.firstLesson.date)} · {journey.firstLesson.time}</small><small>{journey.firstLesson.trainer} · {journey.firstLesson.room}</small></div>
+        </> : <p className="muted">İlk dersin tamamlandığında burada görünecek.</p>}
+      </div>
+      <div className="milestone-track-wrap">
+        <span className="eyebrow">ULAŞILAN KİLOMETRE TAŞLARI</span>
+        <ol className="milestone-track">
+          {[...journey.milestones, { lessons: journey.nextMilestone.target, reachedAt: null }].map((m) => <li key={m.lessons} className={m.reachedAt ? 'reached' : 'next'}>
+            <span className="milestone-dot">{m.reachedAt ? <Icon name="check" size={14} /> : <Icon name="target" size={14} />}</span>
+            <strong>{m.lessons} ders</strong>
+            <small>{m.reachedAt ? shortDateLabel(m.reachedAt) : `${journey.nextMilestone.remaining} ders kaldı`}</small>
+          </li>)}
+        </ol>
+      </div>
     </section>
 
     <div className="journey-grid">

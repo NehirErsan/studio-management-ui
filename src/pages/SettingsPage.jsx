@@ -4,7 +4,7 @@ import useResource from '../hooks/useResource.js';
 import { PageHeading, Resource } from '../components/Feedback.jsx';
 import EditForm from '../components/EditForm.jsx';
 import { useApp } from '../context/AppContext.jsx';
-import { validateEmail, validateIntRange, validateName, validatePhone } from '../utils/validation.js';
+import { validateIntRange, validateName, validatePhone } from '../utils/validation.js';
 
 export default function SettingsPage() {
   const settings = useResource(getSettings);
@@ -16,7 +16,6 @@ export default function SettingsPage() {
         fields={[
           { name: 'studioName', label: 'Stüdyo adı', validate: (v) => validateName(v, 'Stüdyo adı') },
           { name: 'phone', label: 'Telefon', type: 'tel', validate: validatePhone },
-          { name: 'email', label: 'E-posta', type: 'email', validate: (v) => validateEmail(v) },
           { name: 'address', label: 'Adres', maxLength: 200 },
           { name: 'dueDay', label: 'Aidat son ödeme günü', type: 'number', min: 1, max: 28, help: 'Her ayın bu gününden sonra ödenmemiş aidat "Gecikti" olur', validate: (v) => validateIntRange(v, 1, 28, 'Son ödeme günü') },
           { name: 'reminderDays', label: 'Üyelik bitişi hatırlatması (gün)', type: 'number', min: 1, max: 60, help: 'Bitişe bu kadar gün kala hatırlatma gider', validate: (v) => validateIntRange(v, 1, 60, 'Hatırlatma süresi') },

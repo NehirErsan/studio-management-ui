@@ -58,19 +58,20 @@ Adres biçimi `#sayfa/parametre`. Örneğin Üyeler listesinde **Aidatlar** bağ
 | Ekran | Adres | Ne yapar? |
 |---|---|---|
 | Karşılama | `#giris` | Bordo geçişli, animasyonlu arka plan; **Üye Girişi** ve **Yönetici Girişi** kartları. Oturum açıksa kişi doğrudan kendi paneline gider. |
-| Yönetici girişi | `#yonetici-giris` | Kullanıcı adı veya e-posta + şifre; ilk kurulum formu; hatalı girişte anlaşılır mesaj. |
-| Şifremi unuttum | `#sifremi-unuttum` | 6 haneli kod iste → kod + yeni şifre (kod 15 dk geçerli, API konsolunda / e-postada). |
+| Yönetici girişi | `#yonetici-giris` | Kullanıcı adı + şifre; ilk kurulum formu; hatalı girişte anlaşılır mesaj. |
+| Şifremi unuttum | `#sifremi-unuttum` | 6 haneli kod iste → kod + yeni şifre. Kod 15 dakika geçerlidir ve API'nin çalıştığı terminal penceresinde görünür. |
 | Üye girişi | `#uye-giris` | Ad soyad + şifre. Yönetici ekranı hiç gösterilmez. |
 | Genel Bakış | `#home` | Toplam üye, eğitmen, salon, bugünkü ders, **bugünkü ve aylık gelir** (sayım animasyonlu), bugünkü program, yaklaşan üyelik bitişleri, son eklenen üyeler, bekleyen rezervasyonlar. |
-| Üyeler | `#members` | Durum (aktif / pasif / bitiyor / süresi doldu) filtresi, aktif-pasif yapma, e-posta, telefon, üyelik tarihleri, ders hakkı, giriş şifresi. |
+| Üyeler | `#members` | Durum (aktif / pasif / bitiyor / süresi doldu) filtresi, aktif-pasif yapma, telefon, üyelik tarihleri, ders hakkı, giriş şifresi. |
 | Üye profil kartı | `#profile/5` | Katıldığı ders, kalan hak, iptal sayısı, üyelik süresi çubuğu, yaklaşan dersler, ders geçmişi, ödeme geçmişi; bildirim gönderme ve şifre belirleme. |
-| Pilates Hafıza Haritası | `#journey/5` · üye: `#uye/yolculuk` | "Pilates yolculuğunda 3. ayın!" başlığı, ilerleme halkası, 6 aylık devamlılık grafiği, rozetler, hedefler (ilerleme çubuğu), eğitmen notları. Yönetici hedef ve not ekler. |
+| Pilates Hafıza Haritası | `#journey/5` · üye: `#uye/yolculuk` | "Pilates yolculuğunda 3. ayın!" başlığı, ilerleme halkası, **ilk katıldığı ders**, **ulaşılan kilometre taşları** (tarihleriyle), tamamlanan hedef sayısı, 6 aylık devamlılık grafiği, rozetler, hedefler (ilerleme çubuğu), eğitmen notları, bir sonraki hedef. Yönetici hedef ve not ekler. |
 | Ders Programı | `#sessions` | **Günlük / haftalık / aylık** görünüm. Oturum panelinde katılım (katıldı / gelmedi) ve bekleme listesi; dolu derse eklenen üye sıraya girer. |
 | Aidat Takibi | `#dues` | **Gecikti** durumu ve filtresi, ödeme yöntemi (nakit / kart / havale), son ödeme günü. |
 | Devamlılık Radarı | `#radar` | Uzun süredir gelmeyenler, üyeliği bitenler, sık iptal edenler; seçilenlere düzenlenebilir nazik hatırlatma. |
-| Bildirimler | `#notifications` | Tüm üyelere veya seçilenlere duyuru, otomatik hatırlatmaları şimdi çalıştırma, gönderim geçmişi (okundu / e-posta durumu). |
+| Bildirimler | `#notifications` | Tüm üyelere veya seçilenlere uygulama içi duyuru, otomatik hatırlatmaları şimdi çalıştırma, gönderim geçmişi (okundu / okunmadı). E-posta gönderimi yoktur. |
 | Stüdyo Ayarları | `#settings` | Stüdyo bilgileri; son ödeme günü, hatırlatma süresi, devamsızlık ve iptal eşikleri, çevrim içi iptal süresi. |
-| Üye paneli | `#uye/...` | Hoş geldin, bir sonraki dersim, kalan ders hakkım, üyelik bitişim, haftalık programım; rezervasyon yap / iptal et / bekleme listesi; ders geçmişim; ödemelerim; bildirimlerim; şifre değiştir. |
+| Üye ana sayfası | `#uye` | Referans tasarımdaki pano düzeni: karşılama başlığı ve özet sayılar, **tek** yüksek çözünürlüklü fotoğraflı ana kart (bir sonraki ders + rezervasyon), son 8 haftanın etkinlik grafiği, hedef planı (kilometre taşına ilerleme), üyelik süresi göstergesi, bu haftaki derslerim listesi, program zaman çizelgesi (oradan rezervasyon), eğitmen notu kartı. |
+| Üye paneli | `#uye/...` | Ders programı, rezervasyon yap / iptal et / bekleme listesi, ders geçmişim, ödemelerim, bildirimlerim, şifre değiştir. |
 
 **Rol koruması arayüzde ve sunucuda:**
 - `App.jsx` açılışta `GET /api/auth/me` ile oturum sahibini öğrenir. Üye, adresi `#members` yaparsa yönetici sayfası hiç çizilmez; "Bu sayfaya erişiminiz yok" ekranı görünür.
@@ -82,7 +83,8 @@ Adres biçimi `#sayfa/parametre`. Örneğin Üyeler listesinde **Aidatlar** bağ
 - `context/AppContext.jsx`: oturum bilgisi ve kısa bildirimler (toast).
 - `layouts/MemberLayout.jsx`: üyeye özel üst menü.
 - `pages/AuthPages.jsx`, `MemberPages.jsx`, `MemberProfilePage.jsx`, `AdminJourneyPage.jsx`, `RadarPage.jsx`, `NotificationsPage.jsx`, `SettingsPage.jsx`.
-- `components/JourneyView.jsx`, `MonthCalendar.jsx`.
+- `components/JourneyView.jsx`, `MonthCalendar.jsx`, `DashboardWidgets.jsx` (etkinlik grafiği ve yarım daire gösterge, SVG).
+- `assets/pilates-hero.jpg`: üye ana sayfasındaki tek fotoğraf (1600 × 1068). Fotoğraf: Gustavo Fring, Pexels, ücretsiz kullanım lisansı.
 - `services/auth.service.js`, `me.service.js`, `platform.service.js`.
 - `platform.css`.
 
