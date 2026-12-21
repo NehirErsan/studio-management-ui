@@ -19,7 +19,11 @@ import {
 } from '../src/services/member.service.js';
 import { createDue, deleteDue, getDues, updateDueStatus } from '../src/services/due.service.js';
 import { getFinanceReport } from '../src/services/report.service.js';
-import { validateMoney, validateName, validatePeriod } from '../src/utils/validation.js';
+import { validateEmail, validateMoney, validateName, validatePassword, validatePeriod, validatePhone } from '../src/utils/validation.js';
+import { adminLogin, forgotPassword, getMe, logout, memberLogin, resetPassword, setupAdmin } from '../src/services/auth.service.js';
+import { bookSession, cancelBooking, getMyJourney, getMySchedule, getMySummary, joinWaitlist, leaveWaitlist, markNotificationRead } from '../src/services/me.service.js';
+import { addGoal, createMemberProfile, getRadar, sendReminders, setMemberActive, updateSettings } from '../src/services/platform.service.js';
+import { addToWaitlist, setAttendance } from '../src/services/session.service.js';
 import { financeReportToCsv } from '../src/utils/exportCsv.js';
 
 const sessionValues = { date: '2026-12-17', time: '19:30', lessonTypeId: '2', roomId: '3', trainerId: '4', capacity: '12' };
@@ -69,6 +73,33 @@ const cases = [
   ['due status', () => updateDueStatus(3, '2026-12', true), '/api/dues/updateDueStatus/3/2026-12', 'PATCH', { isPaid: true }],
   ['due delete', () => deleteDue(3, '2026-12'), '/api/dues/deleteDue/3/2026-12', 'DELETE'],
   ['finance report', () => getFinanceReport('2026-12-20'), '/api/reports/getFinanceReport?date=2026-12-20'],
+  // (EKLENDİ) Denge Studio
+  ['due paid with a payment method', () => updateDueStatus(3, '2026-12', true, 'kart'), '/api/dues/updateDueStatus/3/2026-12', 'PATCH', { isPaid: true, paymentMethod: 'kart' }],
+  ['current user', () => getMe(), '/api/auth/me'],
+  ['admin login', () => adminLogin({ username: ' yonetici ', password: 'gizli123' }), '/api/auth/adminLogin', 'POST', { username: 'yonetici', password: 'gizli123' }],
+  ['member login (ad + şifre)', () => memberLogin({ name: ' Ada Yılmaz ', password: 'abc123' }), '/api/auth/memberLogin', 'POST', { name: 'Ada Yılmaz', password: 'abc123' }],
+  ['first admin setup', () => setupAdmin({ username: 'yonetici', fullName: 'Ece Kaya', email: '', password: 'Sifre1234' }), '/api/auth/setupAdmin', 'POST', { username: 'yonetici', fullName: 'Ece Kaya', email: null, password: 'Sifre1234' }],
+  ['logout', () => logout(), '/api/auth/logout', 'POST'],
+  ['forgot password', () => forgotPassword('yonetici'), '/api/auth/forgotPassword', 'POST', { username: 'yonetici' }],
+  ['reset password', () => resetPassword({ username: 'yonetici', code: ' 123456 ', newPassword: 'Yeni12345' }), '/api/auth/resetPassword', 'POST', { username: 'yonetici', code: '123456', newPassword: 'Yeni12345' }],
+  ['member summary has no member id in the URL', () => getMySummary(), '/api/me/getSummary'],
+  ['member schedule', () => getMySchedule({ from: '2026-12-21', to: '2026-12-28' }), '/api/me/getSchedule?from=2026-12-21&to=2026-12-28'],
+  ['member booking', () => bookSession(9), '/api/me/bookSession/9', 'POST'],
+  ['member cancel', () => cancelBooking(9), '/api/me/cancelBooking/9', 'DELETE'],
+  ['member waitlist join', () => joinWaitlist(9), '/api/me/joinWaitlist/9', 'POST'],
+  ['member waitlist leave', () => leaveWaitlist(9), '/api/me/leaveWaitlist/9', 'DELETE'],
+  ['member notification read', () => markNotificationRead(4), '/api/me/markNotificationRead/4', 'PATCH'],
+  ['member journey', () => getMyJourney(), '/api/me/getJourney'],
+  ['member profile create (boş ders hakkı = sınırsız)', () => createMemberProfile({ name: ' Ada ', email: '', phone: '', isActive: true, membershipStart: '2026-12-01', membershipEnd: '', lessonCredits: '', password: 'abc123' }),
+    '/api/member-profiles/createMember', 'POST', { name: 'Ada', email: null, phone: null, isActive: true, membershipStart: '2026-12-01', membershipEnd: null, lessonCredits: null, password: 'abc123' }],
+  ['member active toggle', () => setMemberActive(5, false), '/api/member-profiles/setActive/5', 'PATCH', { isActive: false }],
+  ['attendance', () => setAttendance(3, 7, false), '/api/sessions/setAttendance/3/7', 'PATCH', { attended: false }],
+  ['admin waitlist add', () => addToWaitlist(3, '7'), '/api/sessions/addToWaitlist/3', 'POST', { memberId: 7 }],
+  ['journey goal', () => addGoal(5, { title: ' Core ', targetLessons: '10' }), '/api/journey/addGoal/5', 'POST', { title: 'Core', targetLessons: 10 }],
+  ['radar', () => getRadar(), '/api/radar/getRadar'],
+  ['radar reminders', () => sendReminders({ memberIds: [1, 2], title: ' Sizi özledik ', message: ' Merhaba ' }), '/api/radar/sendReminders', 'POST', { memberIds: [1, 2], title: 'Sizi özledik', message: 'Merhaba' }],
+  ['settings', () => updateSettings({ studioName: 'Denge', phone: '', email: '', address: '', dueDay: '10', reminderDays: '7', inactiveDays: '14', cancelThreshold: '3', cancelWindowHours: '2' }),
+    '/api/settings/updateSettings', 'PUT', { studioName: 'Denge', phone: '', email: '', address: '', dueDay: 10, reminderDays: 7, inactiveDays: 14, cancelThreshold: 3, cancelWindowHours: 2 }],
 ];
 
 for (const [name, call, path, method = 'GET', body] of cases) {
@@ -79,6 +110,7 @@ for (const [name, call, path, method = 'GET', body] of cases) {
     const [url, options] = transport.mock.calls[0].arguments;
     assert.equal(url, API_URL + path);
     assert.equal(options.method, method);
+    assert.equal(options.credentials, 'include');   // (EKLENDİ) oturum çerezi her istekte gider
     assert.deepEqual(options.body === undefined ? undefined : JSON.parse(options.body), body);
   });
 }
@@ -157,4 +189,13 @@ test('page and hook files do not own API endpoints or make requests directly', (
       assert.doesNotMatch(source, /\/api\/|\brequest\s*\(|\bfetch\s*\(/, name);
     }
   }
+});
+
+test('platform validation rules give the reason', () => {
+  assert.equal(validateEmail(''), '');
+  assert.match(validateEmail('ada@'), /Geçerli/);
+  assert.match(validatePhone('12'), /7-20/);
+  assert.match(validatePassword('abcdef'), /harf ve bir rakam/);
+  assert.match(validatePassword('ab1'), /en az 6/);
+  assert.equal(validatePassword('abc123'), '');
 });
