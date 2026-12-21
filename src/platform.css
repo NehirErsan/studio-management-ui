@@ -498,3 +498,10 @@ textarea { font: inherit; }
 .dash-card-foot svg { color: var(--link); }
 .task-list + .dash-card-foot, .insight-empty + .dash-card-foot { margin-top: auto; }
 .dash-tasks .insight-empty { padding: 6px 0 14px; }
+
+/* (EKLENDİ) Yönetici Genel Bakış — referans düzeni */
+.task-list a { flex: 1; display: grid; min-width: 0; color: var(--text); }
+.note-avatars { display: flex; position: relative; z-index: 1; }
+.note-avatars .user-avatar { margin-right: -8px; border: 2px solid rgba(255,255,255,.35); color: #fff4f3; }
+.dash-photo .studio-kicker { color: #f3c9cf; }
+.insight-grid { margin-top: 22px; }
