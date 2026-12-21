@@ -13,6 +13,8 @@ import ConfirmDialog from '../components/ConfirmDialog.jsx';
 import JourneyView from '../components/JourneyView.jsx';
 import Icon from '../components/Icon.jsx';
 import { useApp } from '../context/AppContext.jsx';
+import { ActivityChart, Gauge } from '../components/DashboardWidgets.jsx';
+import heroImage from '../assets/pilates-hero.jpg';
 import { BookingList, dueStatus, methodLabel } from './MemberProfilePage.jsx';
 import { kindLabel } from './NotificationsPage.jsx';
 import { validatePassword } from '../utils/validation.js';
@@ -63,44 +65,127 @@ function SessionCard({ session, actions }) {
   </article>;
 }
 
+// (DEĞİŞTİ) Üye ana sayfası: referans tasarımdaki pano düzeni. Tek, yüksek çözünürlüklü fotoğraf yalnızca ana kartta kullanılır.
 export function MemberHomePage() {
   const summary = useResource(getMySummary);
+  const journey = useResource(getMyJourney);
   const weekStart = startOfWeek(studioDate());
   const loadWeek = useCallback((options) => getMySchedule({ from: weekStart, to: addDays(weekStart, 7) }, options), [weekStart]);
   const week = useResource(loadWeek);
-  const reload = useCallback(() => { summary.reload(); week.reload(); }, [summary, week]);
+  const reload = useCallback(() => { summary.reload(); week.reload(); journey.reload(); }, [summary, week, journey]);
   const { actions, dialog } = useSessionActions(reload);
-  return <Resource resource={summary}>{(data) => <>
-    <section className="studio-welcome member-hero">
-      <div className="studio-welcome-copy">
-        <p className="studio-kicker"><span /> {data.studioName}</p>
-        <h1>Hoş geldin, {firstName(data.name)}</h1>
-        <p>{data.journeyHeadline}</p>
-        <div className="studio-actions">
-          <a className="button studio-action-solid" href="#uye/program"><Icon name="calendar" size={18} /> Rezervasyon yap</a>
-          <a className="button studio-action-outline" href="#uye/yolculuk"><Icon name="sparkle" size={18} /> Yolculuğum</a>
+  return <Resource resource={summary}>{(data) => <Resource resource={journey}>{(map) => {
+    const totalDays = data.membershipStart && data.membershipEnd ? Math.max(1, (new Date(data.membershipEnd) - new Date(data.membershipStart)) / 86400000) : null;
+    const gaugePercent = totalDays && data.daysLeft !== null ? Math.max(0, Math.min(100, Math.round((data.daysLeft / totalDays) * 100))) : 100;
+    const latestNote = map.notes[0];
+    return <>
+      <section className="dash-greeting">
+        <div>
+          <p className="eyebrow">{data.studioName.toLocaleUpperCase('tr-TR')}</p>
+          <h1>Merhaba {firstName(data.name)}, seni yeniden görmek güzel!</h1>
+          <p className="muted">Pilates yolculuğunda bu hafta neler var, işte kısa özetin.</p>
         </div>
+        <div className="greet-stats">
+          <span><Icon name="flame" size={22} /><span><strong>{map.totalAttended}</strong><small>Toplam ders</small></span></span>
+          <span><Icon name="ticket" size={22} /><span><strong>{data.lessonCredits ?? '∞'}</strong><small>Kalan hak</small></span></span>
+          <span><Icon name="trophy" size={22} /><span><strong>{map.badges.filter((b) => b.earned).length}</strong><small>Rozet</small></span></span>
+        </div>
+      </section>
+      {!data.isActive && <div className="feedback error" role="alert"><strong>Üyeliğiniz pasif</strong><p>Yeni rezervasyon yapamazsınız. Üyeliğinizi yenilemek için stüdyo ile iletişime geçin.</p></div>}
+
+      <div className="dash-grid">
+        <article className="dash-photo">
+          <img src={heroImage} alt="Reformer üzerinde pilates çalışan üye" width="1600" height="1068" loading="eager" decoding="async" />
+          <div className="dash-photo-shade" />
+          <div className="dash-photo-copy">
+            <h2>Gücünü keşfet,<br />dengeni koru.</h2>
+            <p>{data.nextSession ? `Bir sonraki dersin: ${data.nextSession.lesson} · ${shortDateLabel(data.nextSession.date)} ${data.nextSession.time}` : 'Bu hafta sana uygun bir ders seç.'}</p>
+            <div className="studio-actions">
+              <a className="button studio-action-solid" href="#uye/program"><Icon name="calendar" size={17} /> Rezervasyon yap</a>
+              <a className="button studio-action-outline" href="#uye/yolculuk"><Icon name="sparkle" size={17} /> Hafıza Haritam</a>
+            </div>
+          </div>
+        </article>
+
+        <article className="panel dash-card dash-activity">
+          <div className="dash-card-head"><h2>Etkinlik</h2><span className="meta-pill">Son 8 hafta</span></div>
+          <ActivityChart weeks={map.weekly} />
+          <div className="activity-stats">
+            <span><strong>{map.thisMonth}</strong><small>Bu ay</small></span>
+            <span><strong>{Math.max(0, ...map.weekly.map((w) => w.count))}</strong><small>En iyi hafta</small></span>
+            <span><strong>{(map.weekly.reduce((sum, w) => sum + w.count, 0) / map.weekly.length).toLocaleString('tr-TR', { maximumFractionDigits: 1 })}</strong><small>Haftalık ortalama</small></span>
+          </div>
+        </article>
+
+        <div className="dash-side">
+          <article className="panel dash-card dash-plan">
+            <div className="dash-card-head"><h2>Hedef planı</h2><span className="dash-percent">%{map.nextMilestone.percent}</span></div>
+            <p className="muted">{map.nextMilestone.target} derslik kilometre taşına {map.nextMilestone.remaining} ders kaldı</p>
+            <span className="plan-track"><span style={{ width: `${map.nextMilestone.percent}%` }} /></span>
+            <div className="bar-labels"><small>{map.nextMilestone.previous} ders</small><small>{map.nextMilestone.target} ders</small></div>
+          </article>
+          <article className="panel dash-card dash-membership">
+            <div className="dash-card-head"><h2>Üyelik süresi</h2></div>
+            <div className="membership-row">
+              <div><p className="muted">{data.membershipEnd ? (data.daysLeft < 0 ? 'Üyeliğin sona erdi' : 'Bitiş tarihi') : 'Süresiz üyelik'}</p><strong className="membership-date">{data.membershipEnd ? shortDateLabel(data.membershipEnd) : '—'}</strong></div>
+              <Gauge percent={gaugePercent} value={data.daysLeft === null ? '∞' : Math.max(0, data.daysLeft)} label="gün kaldı" />
+            </div>
+          </article>
+        </div>
+
+        <article className="panel dash-card dash-tasks">
+          <Resource resource={week}>{(items) => {
+            const mine = items.filter((s) => s.myStatus === 'booked');
+            const done = mine.filter((s) => s.isPast).length;
+            return <>
+              <div className="dash-card-head"><h2>Bu haftaki derslerim</h2><span className="dash-percent">{done}/{mine.length}</span></div>
+              {mine.length === 0 ? <p className="insight-empty">Bu hafta rezervasyonun yok. <a href="#uye/program">Ders seç</a></p>
+                : <ul className="task-list">{mine.map((s) => <li key={s.sessionId} className={s.isPast ? 'done' : ''}>
+                  <span className="task-icon"><Icon name={s.isPast ? 'check' : 'clock'} size={16} /></span>
+                  <span><strong>{s.lesson}</strong><small>{shortDateLabel(s.date)} · {s.time} · {s.room}</small></span>
+                  <span className="task-ring" aria-label={s.isPast ? 'Tamamlandı' : 'Yaklaşıyor'} />
+                </li>)}</ul>}
+              <div className="dash-card-foot">
+                <span><Icon name="ticket" size={16} /> Kalan ders hakkı: <strong>{data.lessonCredits ?? 'Sınırsız'}</strong></span>
+                <a className="text-button" href="#uye/rezervasyonlar">Rezervasyonlarım →</a>
+              </div>
+            </>;
+          }}</Resource>
+        </article>
+
+        <article className="panel dash-card dash-schedule">
+          <Resource resource={week}>{(items) => {
+            const upcoming = items.filter((s) => !s.isPast).slice(0, 5);
+            return <>
+              <div className="dash-card-head"><h2>Program</h2><a className="meta-pill" href="#uye/program"><Icon name="calendar" size={14} /> Tüm hafta</a></div>
+              {upcoming.length === 0 ? <p className="insight-empty">Bu hafta kalan ders yok.</p>
+                : <ol className="timeline">{upcoming.map((s) => <li key={s.sessionId}>
+                  <span className="timeline-time">{s.time}<small>{new Intl.DateTimeFormat('tr-TR', { weekday: 'short' }).format(new Date(`${s.date}T12:00:00`))}</small></span>
+                  <div className={`timeline-chip status-${s.myStatus}`}>
+                    <span><strong>{s.lesson}</strong><small>{s.trainer} · {s.room}</small></span>
+                    {actions(s)}
+                  </div>
+                </li>)}</ol>}
+            </>;
+          }}</Resource>
+        </article>
+
+        <article className="dash-card dash-note">
+          <span className="dash-note-orb"><Icon name="note" size={22} /></span>
+          <p className="eyebrow">EĞİTMENİNDEN</p>
+          {latestNote ? <>
+            <blockquote>“{latestNote.note}”</blockquote>
+            <small>{latestNote.trainer ? `${latestNote.trainer} · ` : ''}{timeAgo(latestNote.createdAt)}</small>
+          </> : <>
+            <blockquote>“Her ders, dengene atılan bir adım.”</blockquote>
+            <small>Eğitmenin not bıraktığında burada görünecek.</small>
+          </>}
+          <a className="text-button" href="#uye/yolculuk">Yolculuğumu aç →</a>
+        </article>
       </div>
-      <div className="hero-orb" aria-hidden="true"><span /></div>
-    </section>
-    {!data.isActive && <div className="feedback error" role="alert"><strong>Üyeliğiniz pasif</strong><p>Yeni rezervasyon yapamazsınız. Üyeliğinizi yenilemek için stüdyo ile iletişime geçin.</p></div>}
-    <section className="stats-grid member-stats">
-      <div className="stat-card purple"><div><span className="stat-label">Bir sonraki dersim</span><strong className="stat-value small">{data.nextSession ? `${data.nextSession.lesson}` : '—'}</strong><span className="stat-caption">{data.nextSession ? `${shortDateLabel(data.nextSession.date)} · ${data.nextSession.time} · ${data.nextSession.room}` : 'Planlanmış dersiniz yok'}</span></div><span className="stat-icon"><Icon name="clock" size={26} /></span></div>
-      <div className="stat-card blue"><div><span className="stat-label">Kalan ders hakkım</span><strong className="stat-value">{data.lessonCredits ?? '∞'}</strong><span className="stat-caption">{data.lessonCredits === null ? 'Sınırsız paket' : `${data.upcomingCount} yaklaşan rezervasyon`}</span></div><span className="stat-icon"><Icon name="ticket" size={26} /></span></div>
-      <div className="stat-card green"><div><span className="stat-label">Üyelik bitişim</span><strong className="stat-value small">{data.membershipEnd ? shortDateLabel(data.membershipEnd) : 'Süresiz'}</strong><span className="stat-caption">{data.daysLeft === null ? '—' : data.daysLeft < 0 ? 'Üyeliğiniz sona erdi' : `${data.daysLeft} gün kaldı`}</span></div><span className="stat-icon"><Icon name="calendar" size={26} /></span></div>
-      <a className="stat-card purple" href="#uye/bildirimler"><div><span className="stat-label">Bildirimlerim</span><strong className="stat-value">{data.unreadNotifications}</strong><span className="stat-caption">Okunmamış bildirim</span></div><span className="stat-icon"><Icon name="bell" size={26} /></span></a>
-    </section>
-    <section className="panel">
-      <div className="panel-heading"><div><span className="eyebrow">BU HAFTA</span><h2>Haftalık ders programım</h2></div><a className="button secondary" href="#uye/program">Tüm program <Icon name="arrow" size={16} /></a></div>
-      <Resource resource={week} empty="Bu hafta planlanmış ders yok.">{(items) => {
-        const mine = items.filter((s) => s.myStatus !== 'none');
-        return mine.length === 0
-          ? <div className="feedback empty"><strong>Bu hafta rezervasyonunuz yok</strong><p>Ders programından size uygun bir ders seçin.</p><a className="button primary" href="#uye/program">Ders seç</a></div>
-          : <div className="class-list">{mine.map((s) => <div key={s.sessionId} className="class-row"><span className="class-day">{shortDateLabel(s.date)}</span><SessionCard session={s} actions={actions} /></div>)}</div>;
-      }}</Resource>
-    </section>
-    {dialog}
-  </>}</Resource>;
+      {dialog}
+    </>;
+  }}</Resource>}</Resource>;
 }
 
 export function MemberSchedulePage() {
