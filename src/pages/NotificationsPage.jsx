@@ -1,14 +1,13 @@
 // (EKLENDİ) Bildirimler: duyuru gönderme (tüm üyeler / seçilen üyeler), otomatik hatırlatmalar ve gönderim geçmişi.
 import { useState } from 'react';
 import { dateTimeLabel } from '../api.js';
-import { getEmailStatus, getNotifications, getProfiles, runReminders, sendNotification } from '../services/platform.service.js';
+import { getNotifications, getProfiles, runReminders, sendNotification } from '../services/platform.service.js';
 import useResource from '../hooks/useResource.js';
 import { ErrorMessage, PageHeading, Resource } from '../components/Feedback.jsx';
 import Icon from '../components/Icon.jsx';
 import { useApp } from '../context/AppContext.jsx';
 
 export const kindLabel = { duyuru: 'Duyuru', radar: 'Radar', 'uyelik-bitis': 'Üyelik bitişi', 'aidat-gecikti': 'Geciken aidat', rezervasyon: 'Rezervasyon' };
-const emailLabel = { gonderildi: 'E-posta gitti', 'adres-yok': 'E-posta adresi yok', 'smtp-yok': 'Yalnızca uygulama içi', hata: 'E-posta gönderilemedi' };
 
 function Composer({ onSent }) {
   const members = useResource(getProfiles);
@@ -23,7 +22,7 @@ function Composer({ onSent }) {
     setBusy(true); setError(null);
     try {
       const result = await sendNotification(form);
-      toast(`${result.sent} üyeye bildirim gönderildi${result.emailed ? ` (${result.emailed} e-posta)` : ''}.`);
+      toast(`${result.sent} üyeye bildirim gönderildi.`);
       setForm({ allMembers: true, memberIds: [], title: '', body: '' }); onSent();
     } catch (failure) { setError(failure); }
     finally { setBusy(false); }
@@ -47,7 +46,6 @@ function Composer({ onSent }) {
 
 export default function NotificationsPage() {
   const list = useResource(getNotifications);
-  const email = useResource(getEmailStatus);
   const { toast } = useApp();
   const [running, setRunning] = useState(false);
   const [error, setError] = useState(null);
@@ -70,7 +68,7 @@ export default function NotificationsPage() {
         <ul className="info-list">
           <li><Icon name="clock" size={18} /><span><strong>Otomatik hatırlatma</strong> her 6 saatte bir çalışır: üyeliği Ayarlar'daki gün sayısı içinde bitenlere ve son ödeme günü geçen aidatı olanlara nazik bir mesaj gider.</span></li>
           <li><Icon name="shield" size={18} /><span>Aynı konu için ikinci hatırlatma <strong>gönderilmez</strong>.</span></li>
-          <li><Icon name="mail" size={18} /><span>{email.data?.configured ? <>E-posta gönderimi <strong>açık</strong> ({email.data.from}).</> : <>E-posta gönderimi <strong>ayarlı değil</strong>; bildirimler üye panelinde görünür. SMTP bilgileri API README'sinde anlatılır.</>}</span></li>
+          <li><Icon name="bell" size={18} /><span>Bildirimler üyenin panelinde, <strong>Bildirimlerim</strong> sayfasında ve ana sayfadaki sayaçta görünür; üye okundu işaretleyebilir.</span></li>
         </ul>
       </section>
     </div>
@@ -82,7 +80,7 @@ export default function NotificationsPage() {
           <td className="lesson-name"><a href={`#profile/${n.memberId}`}>{n.memberName}</a></td>
           <td className="wrap-cell"><strong>{n.title}</strong><small className="cell-sub">{n.body}</small></td>
           <td><span className="meta-pill">{kindLabel[n.kind] ?? n.kind}</span></td>
-          <td><span className={`badge ${n.isRead ? 'paid' : 'unrecorded'}`}>{n.isRead ? 'Okundu' : 'Okunmadı'}</span><small className="cell-sub">{emailLabel[n.emailStatus] ?? ''}</small></td>
+          <td><span className={`badge ${n.isRead ? 'paid' : 'unrecorded'}`}>{n.isRead ? 'Okundu' : 'Okunmadı'}</span></td>
           <td>{dateTimeLabel(n.createdAt)}</td>
         </tr>)}</tbody>
       </table></div>}</Resource>

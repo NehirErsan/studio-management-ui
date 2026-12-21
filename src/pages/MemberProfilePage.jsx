@@ -52,7 +52,6 @@ export default function MemberProfilePage({ memberId }) {
             <h1>{p.name}</h1>
             <div className="profile-tags">
               <span className={`badge ${tone}`}>{label}</span>
-              {p.email && <span className="meta-pill"><Icon name="mail" size={14} />{p.email}</span>}
               {p.phone && <span className="meta-pill"><Icon name="phone" size={14} />{p.phone}</span>}
               {!p.hasPassword && <span className="meta-pill warn"><Icon name="lock" size={14} />Giriş şifresi yok</span>}
             </div>
@@ -76,7 +75,7 @@ export default function MemberProfilePage({ memberId }) {
       </section>}
       {panel === 'message' && <section className="panel form-panel">
         <h2>Kişisel bildirim</h2>
-        <p className="muted">Bildirim üyenin panelinde görünür; e-posta ayarlıysa ve üyenin e-postası varsa e-postayla da gider.</p>
+        <p className="muted">Bildirim üyenin panelinde, “Bildirimlerim” sayfasında görünür.</p>
         <EditForm initial={{ title: '', body: '' }} label="Gönder" successText="Bildirim gönderildi."
           fields={[
             { name: 'title', label: 'Başlık', maxLength: 120, validate: (v) => (v.trim().length >= 2 ? '' : 'Başlık en az 2 karakter olmalıdır.') },

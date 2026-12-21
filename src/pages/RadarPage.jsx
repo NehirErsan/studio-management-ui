@@ -30,7 +30,7 @@ function RadarList({ id, title, icon, description, items, onSent }) {
     setBusy(true); setError(null);
     try {
       const result = await sendReminders({ memberIds: selected, ...composer });
-      toast(`${result.sent} üyeye hatırlatma gönderildi${result.emailed ? `, ${result.emailed} e-posta iletildi` : ''}.`);
+      toast(`${result.sent} üyeye hatırlatma gönderildi.`);
       setComposer(null); setSelected([]); onSent();
     } catch (failure) { setError(failure); }
     finally { setBusy(false); }

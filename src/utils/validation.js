@@ -42,11 +42,6 @@ export function validateTime(value) {
 }
 
 // ---------------- (EKLENDİ) Denge Studio ----------------
-export function validateEmail(value, { required = false } = {}) {
-  const text = (value ?? '').trim();
-  if (!text) return required ? 'E-posta zorunludur.' : '';
-  return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(text) ? '' : 'Geçerli bir e-posta girin; örnek: ad@ornek.com.';
-}
 export function validatePhone(value) {
   const text = (value ?? '').trim();
   return !text || /^[0-9 +()-]{7,20}$/.test(text) ? '' : 'Telefon 7-20 karakter olmalı; rakam, boşluk, +, -, ( ) kullanılabilir.';

@@ -19,7 +19,7 @@ import {
 } from '../src/services/member.service.js';
 import { createDue, deleteDue, getDues, updateDueStatus } from '../src/services/due.service.js';
 import { getFinanceReport } from '../src/services/report.service.js';
-import { validateEmail, validateMoney, validateName, validatePassword, validatePeriod, validatePhone } from '../src/utils/validation.js';
+import { validateMoney, validateName, validatePassword, validatePeriod, validatePhone } from '../src/utils/validation.js';
 import { adminLogin, forgotPassword, getMe, logout, memberLogin, resetPassword, setupAdmin } from '../src/services/auth.service.js';
 import { bookSession, cancelBooking, getMyJourney, getMySchedule, getMySummary, joinWaitlist, leaveWaitlist, markNotificationRead } from '../src/services/me.service.js';
 import { addGoal, createMemberProfile, getRadar, sendReminders, setMemberActive, updateSettings } from '../src/services/platform.service.js';
@@ -78,7 +78,7 @@ const cases = [
   ['current user', () => getMe(), '/api/auth/me'],
   ['admin login', () => adminLogin({ username: ' yonetici ', password: 'gizli123' }), '/api/auth/adminLogin', 'POST', { username: 'yonetici', password: 'gizli123' }],
   ['member login (ad + şifre)', () => memberLogin({ name: ' Ada Yılmaz ', password: 'abc123' }), '/api/auth/memberLogin', 'POST', { name: 'Ada Yılmaz', password: 'abc123' }],
-  ['first admin setup', () => setupAdmin({ username: 'yonetici', fullName: 'Ece Kaya', email: '', password: 'Sifre1234' }), '/api/auth/setupAdmin', 'POST', { username: 'yonetici', fullName: 'Ece Kaya', email: null, password: 'Sifre1234' }],
+  ['first admin setup', () => setupAdmin({ username: 'yonetici', fullName: 'Ece Kaya', password: 'Sifre1234' }), '/api/auth/setupAdmin', 'POST', { username: 'yonetici', fullName: 'Ece Kaya', password: 'Sifre1234' }],
   ['logout', () => logout(), '/api/auth/logout', 'POST'],
   ['forgot password', () => forgotPassword('yonetici'), '/api/auth/forgotPassword', 'POST', { username: 'yonetici' }],
   ['reset password', () => resetPassword({ username: 'yonetici', code: ' 123456 ', newPassword: 'Yeni12345' }), '/api/auth/resetPassword', 'POST', { username: 'yonetici', code: '123456', newPassword: 'Yeni12345' }],
@@ -90,16 +90,16 @@ const cases = [
   ['member waitlist leave', () => leaveWaitlist(9), '/api/me/leaveWaitlist/9', 'DELETE'],
   ['member notification read', () => markNotificationRead(4), '/api/me/markNotificationRead/4', 'PATCH'],
   ['member journey', () => getMyJourney(), '/api/me/getJourney'],
-  ['member profile create (boş ders hakkı = sınırsız)', () => createMemberProfile({ name: ' Ada ', email: '', phone: '', isActive: true, membershipStart: '2026-12-01', membershipEnd: '', lessonCredits: '', password: 'abc123' }),
-    '/api/member-profiles/createMember', 'POST', { name: 'Ada', email: null, phone: null, isActive: true, membershipStart: '2026-12-01', membershipEnd: null, lessonCredits: null, password: 'abc123' }],
+  ['member profile create (boş ders hakkı = sınırsız)', () => createMemberProfile({ name: ' Ada ', phone: '', isActive: true, membershipStart: '2026-12-01', membershipEnd: '', lessonCredits: '', password: 'abc123' }),
+    '/api/member-profiles/createMember', 'POST', { name: 'Ada', phone: null, isActive: true, membershipStart: '2026-12-01', membershipEnd: null, lessonCredits: null, password: 'abc123' }],
   ['member active toggle', () => setMemberActive(5, false), '/api/member-profiles/setActive/5', 'PATCH', { isActive: false }],
   ['attendance', () => setAttendance(3, 7, false), '/api/sessions/setAttendance/3/7', 'PATCH', { attended: false }],
   ['admin waitlist add', () => addToWaitlist(3, '7'), '/api/sessions/addToWaitlist/3', 'POST', { memberId: 7 }],
   ['journey goal', () => addGoal(5, { title: ' Core ', targetLessons: '10' }), '/api/journey/addGoal/5', 'POST', { title: 'Core', targetLessons: 10 }],
   ['radar', () => getRadar(), '/api/radar/getRadar'],
   ['radar reminders', () => sendReminders({ memberIds: [1, 2], title: ' Sizi özledik ', message: ' Merhaba ' }), '/api/radar/sendReminders', 'POST', { memberIds: [1, 2], title: 'Sizi özledik', message: 'Merhaba' }],
-  ['settings', () => updateSettings({ studioName: 'Denge', phone: '', email: '', address: '', dueDay: '10', reminderDays: '7', inactiveDays: '14', cancelThreshold: '3', cancelWindowHours: '2' }),
-    '/api/settings/updateSettings', 'PUT', { studioName: 'Denge', phone: '', email: '', address: '', dueDay: 10, reminderDays: 7, inactiveDays: 14, cancelThreshold: 3, cancelWindowHours: 2 }],
+  ['settings', () => updateSettings({ studioName: 'Denge', phone: '', address: '', dueDay: '10', reminderDays: '7', inactiveDays: '14', cancelThreshold: '3', cancelWindowHours: '2' }),
+    '/api/settings/updateSettings', 'PUT', { studioName: 'Denge', phone: '', address: '', dueDay: 10, reminderDays: 7, inactiveDays: 14, cancelThreshold: 3, cancelWindowHours: 2 }],
 ];
 
 for (const [name, call, path, method = 'GET', body] of cases) {
@@ -192,8 +192,6 @@ test('page and hook files do not own API endpoints or make requests directly', (
 });
 
 test('platform validation rules give the reason', () => {
-  assert.equal(validateEmail(''), '');
-  assert.match(validateEmail('ada@'), /Geçerli/);
   assert.match(validatePhone('12'), /7-20/);
   assert.match(validatePassword('abcdef'), /harf ve bir rakam/);
   assert.match(validatePassword('ab1'), /en az 6/);

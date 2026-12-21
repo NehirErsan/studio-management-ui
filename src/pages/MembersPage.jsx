@@ -11,7 +11,7 @@ import ConfirmDialog from '../components/ConfirmDialog.jsx';
 import Icon from '../components/Icon.jsx';
 import { initials, shortDateLabel } from '../api.js';
 import { useApp } from '../context/AppContext.jsx';
-import { validateDateRange, validateEmail, validateIntRange, validatePassword, validatePhone } from '../utils/validation.js';
+import { validateDateRange, validateIntRange, validatePassword, validatePhone } from '../utils/validation.js';
 
 export const memberStatus = {
   aktif: ['Aktif', 'status-aktif'], pasif: ['Pasif', 'status-pasif'], bitiyor: ['Bitiyor', 'status-bitiyor'], 'suresi-doldu': ['Süresi doldu', 'status-suresi-doldu'],
@@ -20,7 +20,6 @@ export const memberStatus = {
 export function memberFields(isNew) {
   return [
     nameField,
-    { name: 'email', label: 'E-posta', type: 'email', autoComplete: 'off', help: 'Bildirim e-postaları için (isteğe bağlı)', validate: (v) => validateEmail(v) },
     { name: 'phone', label: 'Telefon', type: 'tel', autoComplete: 'off', help: 'İsteğe bağlı', validate: validatePhone },
     { name: 'membershipStart', label: 'Üyelik başlangıcı', type: 'date' },
     { name: 'membershipEnd', label: 'Üyelik bitişi', type: 'date', validate: (v, all) => validateDateRange(all.membershipStart, v) },
@@ -38,7 +37,7 @@ function MemberEditor({ id, onSaved, onCancel }) {
   const form = (data) => (
     <EditForm
       initial={{
-        name: data.name, email: data.email ?? '', phone: data.phone ?? '', membershipStart: data.membershipStart ?? '',
+        name: data.name, phone: data.phone ?? '', membershipStart: data.membershipStart ?? '',
         membershipEnd: data.membershipEnd ?? '', lessonCredits: data.lessonCredits ?? '', password: '', isActive: data.isActive,
       }}
       fields={memberFields(!id)}
@@ -131,7 +130,7 @@ export default function MembersPage({ startCreating = false }) {
           <div className="heading-filters">
             <label className="field search-field">
               <span>Üye ara</span>
-              <input type="search" placeholder="Ad, e-posta veya üye no…" value={query} onChange={(e) => setQuery(e.target.value)} />
+              <input type="search" placeholder="Ad, telefon veya üye no…" value={query} onChange={(e) => setQuery(e.target.value)} />
             </label>
             <label className="field">
               <span>Durum</span>
@@ -147,7 +146,7 @@ export default function MembersPage({ startCreating = false }) {
             const term = query.trim().replace(/^#/, '').toLocaleLowerCase('tr-TR');
             const filtered = data.filter((member) =>
               (!statusFilter || member.status === statusFilter)
-              && (member.name.toLocaleLowerCase('tr-TR').includes(term) || (member.email ?? '').includes(term) || String(member.id) === term));
+              && (member.name.toLocaleLowerCase('tr-TR').includes(term) || (member.phone ?? '').includes(term) || String(member.id) === term));
             return filtered.length ? (
               <div className="table-scroll" role="region" aria-label="Üye listesi" tabIndex="0">
                 <table>
@@ -158,7 +157,7 @@ export default function MembersPage({ startCreating = false }) {
                       return <tr key={member.id}>
                         <td><a className="member-cell" href={`#profile/${member.id}`}>
                           <span className="user-avatar">{initials(member.name)}</span>
-                          <span><strong className="lesson-name">{member.name}</strong><small>#{member.id}{member.email ? ` · ${member.email}` : ''}</small></span>
+                          <span><strong className="lesson-name">{member.name}</strong><small>#{member.id}{member.phone ? ` · ${member.phone}` : ''}</small></span>
                         </a></td>
                         <td><span className={`badge ${tone}`}>{label}</span>{!member.hasPassword && <small className="hint-pill" title="Üye panele giremez">şifre yok</small>}</td>
                         <td>{member.membershipEnd ? shortDateLabel(member.membershipEnd) : '—'}</td>

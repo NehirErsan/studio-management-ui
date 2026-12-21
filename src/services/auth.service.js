@@ -3,8 +3,8 @@ import { request } from '../api.js';
 
 export const getSetupStatus = (options) => request('/api/auth/getSetupStatus', options);
 export const getMe = (options) => request('/api/auth/me', options);
-export const setupAdmin = ({ username, fullName, email, password }) =>
-  request('/api/auth/setupAdmin', { method: 'POST', body: { username: username.trim(), fullName: fullName.trim(), email: email?.trim() || null, password } });
+export const setupAdmin = ({ username, fullName, password }) =>
+  request('/api/auth/setupAdmin', { method: 'POST', body: { username: username.trim(), fullName: fullName.trim(), password } });
 export const adminLogin = ({ username, password }) =>
   request('/api/auth/adminLogin', { method: 'POST', body: { username: username.trim(), password } });
 export const memberLogin = ({ name, password }) =>

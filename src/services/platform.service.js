@@ -6,7 +6,6 @@ function toProfileBody(values) {
   const text = (value) => (value ?? '').toString().trim() || null;
   return {
     name: values.name.trim(),
-    email: text(values.email),
     phone: text(values.phone),
     isActive: Boolean(values.isActive),
     membershipStart: text(values.membershipStart),
@@ -40,13 +39,12 @@ export const getNotifications = (options) => request('/api/notifications/getNoti
 export const sendNotification = ({ memberIds, allMembers, title, body }) =>
   request('/api/notifications/sendNotification', { method: 'POST', body: { memberIds: allMembers ? null : memberIds, allMembers, title: title.trim(), body: body.trim() } });
 export const runReminders = () => request('/api/notifications/runReminders', { method: 'POST' });
-export const getEmailStatus = (options) => request('/api/notifications/getEmailStatus', options);
 
 export const getSettings = (options) => request('/api/settings/getSettings', options);
 export const updateSettings = (values) => request('/api/settings/updateSettings', {
   method: 'PUT',
   body: {
-    studioName: values.studioName.trim(), phone: values.phone?.trim() || '', email: values.email?.trim() || '', address: values.address?.trim() || '',
+    studioName: values.studioName.trim(), phone: values.phone?.trim() || '', address: values.address?.trim() || '',
     dueDay: Number(values.dueDay), reminderDays: Number(values.reminderDays), inactiveDays: Number(values.inactiveDays),
     cancelThreshold: Number(values.cancelThreshold), cancelWindowHours: Number(values.cancelWindowHours),
   },

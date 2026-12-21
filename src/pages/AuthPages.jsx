@@ -8,7 +8,7 @@ import useTheme from '../hooks/useTheme.js';
 import ThemeToggle from '../components/ThemeToggle.jsx';
 import Icon from '../components/Icon.jsx';
 import { ErrorMessage } from '../components/Feedback.jsx';
-import { validateEmail, validateName, validatePassword, validateUsername } from '../utils/validation.js';
+import { validateName, validatePassword, validateUsername } from '../utils/validation.js';
 
 function AuthShell({ children, wide = false }) {
   const { theme, changeTheme } = useTheme();
@@ -117,11 +117,11 @@ export function AdminLoginPage({ onSignedIn, redirected = false }) {
           : status.data.needsSetup ? <SetupAdmin onSignedIn={onSignedIn} />
             : <>
               <h1>Stüdyo yönetimi</h1>
-              <p className="muted">{redirected ? 'Bu sayfayı görmek için yönetici olarak giriş yapmalısınız.' : 'Kullanıcı adınız veya e-postanız ve şifrenizle giriş yapın.'}</p>
+              <p className="muted">{redirected ? 'Bu sayfayı görmek için yönetici olarak giriş yapmalısınız.' : 'Kullanıcı adınız ve şifrenizle giriş yapın.'}</p>
               <AuthForm
                 submitLabel="Yönetici olarak giriş yap"
                 fields={[
-                  { name: 'username', label: 'Kullanıcı adı veya e-posta', icon: 'user', autoComplete: 'username', validate: (v) => (v.trim() ? '' : 'Kullanıcı adı veya e-posta zorunludur.') },
+                  { name: 'username', label: 'Kullanıcı adı', icon: 'user', autoComplete: 'username', validate: (v) => (v.trim() ? '' : 'Kullanıcı adı zorunludur.') },
                   { name: 'password', label: 'Şifre', type: 'password', icon: 'lock', autoComplete: 'current-password', validate: (v) => (v ? '' : 'Şifre zorunludur.') },
                 ]}
                 onSubmit={async (values) => onSignedIn(await adminLogin(values))}
@@ -141,7 +141,6 @@ function SetupAdmin({ onSignedIn }) {
       fields={[
         { name: 'fullName', label: 'Ad soyad', icon: 'user', autoComplete: 'name', validate: (v) => validateName(v, 'Ad soyad') },
         { name: 'username', label: 'Kullanıcı adı', icon: 'shield', autoComplete: 'username', placeholder: 'ör. yonetici', validate: validateUsername },
-        { name: 'email', label: 'E-posta (şifre sıfırlama için)', icon: 'mail', autoComplete: 'email', validate: (v) => validateEmail(v) },
         { name: 'password', label: 'Şifre', type: 'password', icon: 'lock', autoComplete: 'new-password', help: 'En az 8 karakter; harf ve rakam içermeli.', validate: (v) => validatePassword(v, { min: 8 }) },
         { name: 'repeat', label: 'Şifre (tekrar)', type: 'password', icon: 'lock', autoComplete: 'new-password', validate: (v, all) => (v === all.password ? '' : 'Şifreler aynı değil.') },
       ]}
@@ -162,9 +161,9 @@ export function ForgotPasswordPage() {
       <p className="eyebrow">ŞİFREMİ UNUTTUM</p>
       {step.name === 'request' && <>
         <h1>Şifrenizi sıfırlayın</h1>
-        <p className="muted">Kullanıcı adınızı veya e-postanızı girin. 15 dakika geçerli, 6 haneli bir sıfırlama kodu oluşturulacak.</p>
-        <AuthForm submitLabel="Sıfırlama kodu gönder" onSubmit={sendCode}
-          fields={[{ name: 'username', label: 'Kullanıcı adı veya e-posta', icon: 'user', autoComplete: 'username', validate: (v) => (v.trim() ? '' : 'Bu alan zorunludur.') }]}
+        <p className="muted">Kullanıcı adınızı girin. 15 dakika geçerli, 6 haneli bir sıfırlama kodu oluşturulur ve API'nin çalıştığı terminal penceresine yazılır.</p>
+        <AuthForm submitLabel="Sıfırlama kodu oluştur" onSubmit={sendCode}
+          fields={[{ name: 'username', label: 'Kullanıcı adı', icon: 'user', autoComplete: 'username', validate: (v) => (v.trim() ? '' : 'Kullanıcı adı zorunludur.') }]}
           footer={<p className="auth-links"><a href="#yonetici-giris">← Girişe dön</a></p>} />
       </>}
       {step.name === 'reset' && <>
