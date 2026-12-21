@@ -65,11 +65,26 @@ Salonlar → **Sil** → API **409** döner → pencerede "Salon 1 salonuna bağ
 ### Form doğrulama
 Boş/yalnızca boşluk ad, negatif veya 2'den fazla ondalıklı tutar, geçersiz dönem ve kapasite **arayüzde** engellenir: hata alanın altında kırmızı yazılır, istek gönderilmez. Kural atlanırsa (ör. Swagger) API de **400** döner ve mesaj formun altında görünür.
 
-## 5. Mobil uyum
+## 5. Tasarım ve renk temaları (EKLENDİ)
+
+Üst çubuktaki seçiciyle iki tema arasında geçiş yapılır:
+
+| Tema | Karakter | Ana renkler |
+|---|---|---|
+| **Fildişi** | Aydınlık, sıcak, gündüz kullanımı | Fildişi zemin, koyu zeytin yeşili, bakır vurgu |
+| **Gece** | Koyu ama saf siyah değil, göz yormaz | Antrasit-mavi zemin, şampanya altını, adaçayı vurgu |
+
+- Seçim tarayıcıda hatırlanır; ilk açılışta işletim sisteminin açık/koyu tercihi kullanılır. Sayfa çizilmeden önce uygulandığı için açılışta renk yanıp sönmez (`index.html`).
+- Geçiş, düğmenin bulunduğu noktadan yayılan dairesel bir animasyonla yapılır; "hareketi azalt" ayarı açıksa animasyon kapanır.
+- Derinlik (3D) etkisi: katmanlı gölgeler, kartların üst kenarında ince ışık çizgisi, yumuşak dikey gradyanlar, üzerine gelince hafif yükselen kartlar, küre biçimli renk örnekleri.
+- Tüm renkler `src/luxe-theme.css` içindeki değişkenlerden gelir; bileşenler renk değil değişken kullanır. Yeni tema eklemek için yalnızca bir değişken bloğu eklemek yeterlidir.
+- Kod: `hooks/useTheme.js` (seçim ve kayıt), `components/ThemeToggle.jsx` (seçici), `layouts/DashboardLayout.jsx` (ortak yerleşimde tutulur), `components/Toolbar.jsx` (gösterilir).
+
+## 6. Mobil uyum
 760 px altında menü hamburger düğmesiyle açılır, tablolar yana kaydırılır, rapor kartları 2 sütuna, formlar tek sütuna iner; haftalık takvim yatay kaydırılır. Yazdırırken menü ve düğmeler gizlenir.
 
-## 6. Git akışı
+## 7. Git akışı
 `main` = hocanın başlangıç UI sürümü · `developer` = geliştirmeler (özellik başına commit) · doğrulandıktan sonra `developer → main` Pull Request.
 
-## 7. Başlangıç reposu
+## 8. Başlangıç reposu
 Hocanın gönderdiği **Studio Management UI** (React 19 + Vite) başlangıç projesi üzerine geliştirildi; ilk commit o sürümdür.

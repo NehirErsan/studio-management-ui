@@ -1,11 +1,15 @@
 // Ortak menü, üst çubuk ve alt bilgiyi korur; children içine o anki sayfa gelir.
+// (DEĞİŞTİ) Renk teması burada yönetilir ve üst çubuktaki seçiciye aktarılır.
 import { useEffect, useRef, useState } from 'react';
 import Sidebar, { pageTitle } from '../components/Sidebar.jsx';
 import Toolbar from '../components/Toolbar.jsx';
 import AppFooter from '../components/AppFooter.jsx';
+import useTheme from '../hooks/useTheme.js';
 
 export default function DashboardLayout({ page, children }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  // (EKLENDİ) Tema tüm sayfalarda ortak olduğu için ortak yerleşimde tutulur.
+  const { theme, changeTheme } = useTheme();
   const contentRef = useRef(null);
   const pageLabel = pageTitle(page);
 
@@ -40,7 +44,7 @@ export default function DashboardLayout({ page, children }) {
     }} />
     {menuOpen && <button type="button" tabIndex={-1} className="menu-backdrop" aria-label="Menüyü kapat" onClick={() => closeMenu(true)} />}
     <div className="workspace">
-      <Toolbar pageLabel={pageLabel} menuOpen={menuOpen} toggleMenu={() => menuOpen ? closeMenu(true) : setMenuOpen(true)} />
+      <Toolbar pageLabel={pageLabel} menuOpen={menuOpen} toggleMenu={() => menuOpen ? closeMenu(true) : setMenuOpen(true)} theme={theme} onThemeChange={changeTheme} />
       <main ref={contentRef} id="main-content" tabIndex={-1}>{children}</main>
       <AppFooter />
     </div>
