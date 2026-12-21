@@ -1,9 +1,10 @@
-// Genel bakış sayılarını ve bugünkü programı ayrı servislerden alır.
+// Genel bakış ekranı. (DEĞİŞTİ) Tüm sayılar tek istekte genel bakış servisinden (platform.service.js → getOverview) gelir:
+// toplam üye / eğitmen / salon, bugünkü ders sayısı, bugünkü ve aylık gelir (ödeme tarihine göre),
+// yaklaşan üyelik bitişleri, bugünkü program, son eklenen üyeler ve bekleyen rezervasyonlar (bekleme listesi).
 import { useState } from 'react';
 import useResource from '../hooks/useResource.js';
-import { dateLabel, studioDate } from '../api.js';
-import { getDashboardSummary } from '../services/dashboard.service.js';
-import { getTodaySessions } from '../services/session.service.js';
+import { dateLabel, initials, money, shortDateLabel, studioDate, timeAgo } from '../api.js';
+import { getOverview } from '../services/platform.service.js';
 import { Resource } from '../components/Feedback.jsx';
 import StatCard from '../components/StatCard.jsx';
 import ScheduleTable from '../components/ScheduleTable.jsx';
@@ -14,7 +15,7 @@ function TodaySchedule({ sessions, selectedRoom, onRoomChange }) {
   const rooms = [...new Set(sessions.map((session) => session.room))];
   const room = rooms.includes(selectedRoom) ? selectedRoom : '';
   const visible = room ? sessions.filter((session) => session.room === room) : sessions;
-
+  if (sessions.length === 0) return <div className="feedback empty" role="status"><strong>Bugün ders yok</strong><p>Yeni oturum ekleyebilir veya tüm programı açabilirsiniz.</p></div>;
   return <>
     <div className="schedule-controls">
       <label className="field">
@@ -32,17 +33,18 @@ function TodaySchedule({ sessions, selectedRoom, onRoomChange }) {
   </>;
 }
 
+const statusLabel = { aktif: 'Aktif', pasif: 'Pasif', bitiyor: 'Bitiyor', 'suresi-doldu': 'Süresi doldu' };
+
 export default function HomePage() {
   const [selectedRoom, setSelectedRoom] = useState('');
-  const summary = useResource(getDashboardSummary);
-  const sessions = useResource(getTodaySessions);
+  const overview = useResource(getOverview);
 
   return <>
     <section className="studio-welcome" aria-labelledby="home-title">
       <div className="studio-welcome-copy">
         <p className="studio-kicker"><span /> {dateLabel(studioDate())}</p>
         <h1 id="home-title">Genel Bakış</h1>
-        <p>Bugünün derslerini görün, yeni oturum planlayın ve üyelerinizi yönetin.</p>
+        <p>Bugünün derslerini, gelirini ve takip edilmesi gereken üyeleri tek bakışta görün.</p>
         <div className="studio-actions">
           <a className="button studio-action-solid" href="#sessions/new"><Icon name="plus" size={18} /> Yeni oturum</a>
           <a className="button studio-action-outline" href="#members/new"><Icon name="member-add" size={18} /> Yeni üye</a>
@@ -75,26 +77,57 @@ export default function HomePage() {
       </svg>
     </section>
 
-    <section aria-label="Stüdyo özeti" className="studio-overview">
-      <Resource resource={summary}>{(data) => <div className="stats-grid">
-        <StatCard label="Salon" value={data.rooms} icon="rooms" tone="purple" href="#rooms" />
-        <StatCard label="Üye" value={data.members} icon="members" tone="blue" href="#members" />
-        <StatCard label="Eğitmen" value={data.trainers} icon="trainers" tone="green" href="#trainers" />
-      </div>}</Resource>
-    </section>
+    <Resource resource={overview}>{(data) => <>
+      <section aria-label="Stüdyo özeti" className="stats-grid stats-six">
+        <StatCard label="Toplam üye" value={data.members} caption={`${data.activeMembers} aktif üye`} icon="members" tone="purple" href="#members" />
+        <StatCard label="Eğitmen" value={data.trainers} caption="Kayıtlı eğitmen" icon="trainers" tone="blue" href="#trainers" />
+        <StatCard label="Salon" value={data.rooms} caption="Kayıtlı salon" icon="rooms" tone="green" href="#rooms" />
+        <StatCard label="Bugünkü ders" value={data.todaySessionCount} caption="Planlanan oturum" icon="calendar" tone="purple" href="#sessions" />
+        <StatCard label="Bugünkü gelir" value={data.todayRevenue} money caption="Bugün tahsil edilen" icon="wallet" tone="blue" href="#dues" />
+        <StatCard label="Aylık gelir" value={data.monthRevenue} money caption="Bu ay tahsil edilen" icon="chart" tone="green" href="#reports" />
+      </section>
 
-    <section className="panel schedule-panel" aria-labelledby="today-title">
-      <div className="panel-heading">
-        <div><span className="eyebrow">DERS PROGRAMI</span><h2 id="today-title">Bugünkü oturumlar</h2></div>
-        <div className="schedule-actions">
-          <button className="icon-button schedule-refresh" type="button" aria-label="Genel bakışı yenile" title="Genel bakışı yenile" onClick={() => { summary.reload(); sessions.reload(); }}><Icon name="refresh" size={19} /></button>
-          <a className="button secondary" href="#sessions">Tüm program <Icon name="arrow" size={16} /></a>
+      <section className="panel schedule-panel" aria-labelledby="today-title">
+        <div className="panel-heading">
+          <div><span className="eyebrow">DERS PROGRAMI</span><h2 id="today-title">Bugünkü ders programı</h2></div>
+          <div className="schedule-actions">
+            <button className="icon-button schedule-refresh" type="button" aria-label="Genel bakışı yenile" title="Genel bakışı yenile" onClick={overview.reload}><Icon name="refresh" size={19} /></button>
+            <a className="button secondary" href="#sessions">Tüm program <Icon name="arrow" size={16} /></a>
+          </div>
         </div>
+        <TodaySchedule sessions={data.todaySessions} selectedRoom={selectedRoom} onRoomChange={setSelectedRoom} />
+        <div className="panel-footnote">Saatler Türkiye saatine göre gösterilir.<span className="mobile-table-note"> Tabloyu yana kaydırabilirsiniz.</span></div>
+      </section>
+
+      <div className="insight-grid">
+        <section className="panel insight-panel" aria-labelledby="expiring-title">
+          <div className="panel-heading"><div><span className="eyebrow">14 GÜN İÇİNDE</span><h2 id="expiring-title">Yaklaşan üyelik bitişleri</h2></div><a className="text-button" href="#radar">Radar</a></div>
+          {data.expiringMemberships.length === 0 ? <p className="insight-empty">Önümüzdeki 14 günde biten üyelik yok.</p>
+            : <ul className="insight-list">{data.expiringMemberships.map((item) => <li key={item.memberId}>
+              <span className="user-avatar">{initials(item.name)}</span>
+              <a href={`#profile/${item.memberId}`}><strong>{item.name}</strong><small>{shortDateLabel(item.membershipEnd)}</small></a>
+              <span className={`badge ${item.daysLeft <= 3 ? 'unpaid' : 'paid'}`}>{item.daysLeft === 0 ? 'Bugün' : `${item.daysLeft} gün`}</span>
+            </li>)}</ul>}
+        </section>
+        <section className="panel insight-panel" aria-labelledby="recent-title">
+          <div className="panel-heading"><div><span className="eyebrow">ÜYELER</span><h2 id="recent-title">Son eklenen üyeler</h2></div><a className="text-button" href="#members">Tümü</a></div>
+          {data.recentMembers.length === 0 ? <p className="insight-empty">Henüz üye yok.</p>
+            : <ul className="insight-list">{data.recentMembers.map((m) => <li key={m.id}>
+              <span className="user-avatar">{initials(m.name)}</span>
+              <a href={`#profile/${m.id}`}><strong>{m.name}</strong><small>Üye no #{m.id}{m.lessonCredits !== null ? ` · ${m.lessonCredits} ders hakkı` : ' · Sınırsız paket'}</small></a>
+              <span className={`badge status-${m.status}`}>{statusLabel[m.status]}</span>
+            </li>)}</ul>}
+        </section>
+        <section className="panel insight-panel" aria-labelledby="pending-title">
+          <div className="panel-heading"><div><span className="eyebrow">BEKLEME LİSTESİ</span><h2 id="pending-title">Bekleyen rezervasyonlar</h2></div><span className="count-pill">{data.pendingReservationCount}</span></div>
+          {data.pendingReservations.length === 0 ? <p className="insight-empty">Bekleme listesinde üye yok. Dolu derslerde üyeler sıraya girdiğinde burada görünür.</p>
+            : <ul className="insight-list">{data.pendingReservations.map((w) => <li key={`${w.sessionId}-${w.memberId}`}>
+              <span className="queue-no">{w.position}.</span>
+              <a href={`#profile/${w.memberId}`}><strong>{w.memberName}</strong><small>{w.session}</small></a>
+              <small className="muted">{timeAgo(w.joinedAt)}</small>
+            </li>)}</ul>}
+        </section>
       </div>
-      <Resource resource={sessions} empty="Bugün için planlanmış ders yok. Yeni oturum ekleyebilir veya tüm programı açabilirsiniz.">
-        {(data) => <TodaySchedule sessions={data} selectedRoom={selectedRoom} onRoomChange={setSelectedRoom} />}
-      </Resource>
-      <div className="panel-footnote">Saatler Türkiye saatine göre gösterilir.<span className="mobile-table-note"> Tabloyu yana kaydırabilirsiniz.</span></div>
-    </section>
+    </>}</Resource>
   </>;
 }

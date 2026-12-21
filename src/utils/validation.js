@@ -40,3 +40,31 @@ export function validateDate(value) {
 export function validateTime(value) {
   return /^([01]\d|2[0-3]):[0-5]\d$/.test(value ?? '') ? '' : 'Saat SS:DD biçiminde olmalıdır.';
 }
+
+// ---------------- (EKLENDİ) Denge Studio ----------------
+export function validateEmail(value, { required = false } = {}) {
+  const text = (value ?? '').trim();
+  if (!text) return required ? 'E-posta zorunludur.' : '';
+  return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(text) ? '' : 'Geçerli bir e-posta girin; örnek: ad@ornek.com.';
+}
+export function validatePhone(value) {
+  const text = (value ?? '').trim();
+  return !text || /^[0-9 +()-]{7,20}$/.test(text) ? '' : 'Telefon 7-20 karakter olmalı; rakam, boşluk, +, -, ( ) kullanılabilir.';
+}
+export function validatePassword(value, { min = 6, required = true, label = 'Şifre' } = {}) {
+  if (!value) return required ? `${label} zorunludur.` : '';
+  if (value.length < min) return `${label} en az ${min} karakter olmalıdır.`;
+  if (!/[A-Za-zÇĞİÖŞÜçğıöşü]/.test(value) || !/\d/.test(value)) return `${label} en az bir harf ve bir rakam içermelidir.`;
+  return '';
+}
+export function validateUsername(value) {
+  return /^[a-z0-9._-]{3,40}$/.test((value ?? '').trim().toLowerCase()) ? '' : 'Kullanıcı adı 3-40 karakter; küçük harf, rakam, nokta, tire veya alt çizgi.';
+}
+export function validateIntRange(value, min, max, label, { optional = false } = {}) {
+  if (value === '' || value === null || value === undefined) return optional ? '' : `${label} zorunludur.`;
+  const number = Number(value);
+  return Number.isInteger(number) && number >= min && number <= max ? '' : `${label} ${min}-${max} arasında tam sayı olmalıdır.`;
+}
+export function validateDateRange(start, end) {
+  return start && end && end < start ? 'Bitiş tarihi başlangıçtan önce olamaz.' : '';
+}

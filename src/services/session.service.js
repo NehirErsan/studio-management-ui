@@ -59,3 +59,18 @@ export function addSessionMember(id, memberId) {
 export function removeSessionMember(id, memberId) {
   return request(`/api/sessions/removeSessionMember/${id}/${memberId}`, { method: 'DELETE' });
 }
+
+// (EKLENDİ) Katılım: true = katıldı, false = gelmedi, null = işaretlenmedi
+export function setAttendance(id, memberId, attended) {
+  return request(`/api/sessions/setAttendance/${id}/${memberId}`, { method: 'PATCH', body: { attended } });
+}
+// (EKLENDİ) Bekleme listesi
+export function getWaitlist(id, options) {
+  return request(`/api/sessions/getWaitlist/${id}`, options);
+}
+export function addToWaitlist(id, memberId) {
+  return request(`/api/sessions/addToWaitlist/${id}`, { method: 'POST', body: { memberId: Number(memberId) } });
+}
+export function removeFromWaitlist(id, memberId) {
+  return request(`/api/sessions/removeFromWaitlist/${id}/${memberId}`, { method: 'DELETE' });
+}

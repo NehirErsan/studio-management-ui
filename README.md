@@ -1,7 +1,8 @@
-# Studio Management UI — Pilates stüdyosu yönetim paneli (React + Vite)
+# Denge Studio UI — Pilates stüdyosu yönetim ve üye platformu (React + Vite)
 
 **Ders:** İnternet Programcılığı I & Yazılım Mimarisi · İzmir Tınaztepe Üniversitesi  
-**Konu:** Pilates stüdyosu için yönetim paneli: üyeler, salonlar, eğitmenler, ders türleri, ders programı (liste + haftalık takvim), üye–oturum kayıtları, aidat takibi ve tahsilat raporları.  
+**Proje adı:** *Denge Studio* — pilatesin temeli beden, nefes ve zihin dengesidir; uygulama da stüdyo yönetimi ile üyenin kişisel yolculuğunu bir arada dengeler.  
+**Konu:** Pilates stüdyosu için rol tabanlı platform. Karşılama ekranında **Üye Girişi** / **Yönetici Girişi** seçilir. Yönetici paneli: üyeler, salonlar, eğitmenler, ders türleri, ders programı (liste + haftalık takvim), üye–oturum kayıtları, aidat takibi ve tahsilat raporları, Devamlılık Radarı, bildirimler ve stüdyo ayarları. Üye paneli: rezervasyon, ders geçmişi, ödemeler, bildirimler ve **Pilates Hafıza Haritası**.  
 **Bağlantı:** Arayüz yalnızca yerelde çalışan **Studio Management API**'ye (`http://localhost:5050`) bağlanır. Supabase'e doğrudan bağlantı yoktur; veri API üzerinden okunur ve değiştirilir.
 
 ---
@@ -17,7 +18,9 @@
 3. Paneli açın: http://localhost:5173
 4. API başka adresteyse `.env.example` dosyasını `.env.local` olarak kopyalayıp `VITE_API_URL` değerini değiştirin ve Vite'ı yeniden başlatın.
 
-Kontroller: `npm test` (51 servis/doğrulama testi) · `npm run build` (üretim derlemesi).
+Kontroller: `npm test` (76 servis/doğrulama testi) · `npm run build` (üretim derlemesi).
+
+**İlk açılış:** Veritabanında yönetici yoksa *Yönetici Girişi* ekranı **İlk yönetici hesabı** formunu gösterir. Hesabınızı burada oluşturun. Üyelerin giriş şifresini yönetici, üye eklerken veya profil kartındaki *Şifre belirle* ile tanımlar. Üye, ad soyadı ve bu şifreyle girer.
 
 ## 2. Kod düzeni — ekran, bileşen ve API çağrısı ayrımı
 
@@ -50,6 +53,41 @@ Adres biçimi `#sayfa/parametre`. Örneğin Üyeler listesinde **Aidatlar** bağ
 | **Değiştirilen** | `EditForm` (alan bazlı doğrulama ve hata mesajı), `CatalogPage` (salt listeden tam CRUD'a), `SessionsPage` (silme, kapasite, oturum üyeleri, haftalık görünüm), `ScheduleTable` (doluluk, Üyeler/Sil), `Sidebar` (Aidat Takibi, Raporlar), `api.js` (204/409), üye aidat adresi `#dues/id` → `#member-dues/id` |
 | **Eklenen** | Üye silme (onaylı) · salon/eğitmen/ders türü ekle-düzenle-sil · salon silme 409'unda oturumları taşıma · oturum silme · oturuma üye ekleme / yanlış kaydı kaldırma · haftalık takvim · **Aidat Takibi** ekranı · **Raporlar** ekranı (haftalık/aylık tahsilat ve bekleyen ayrı, 6 aylık grafik, eğitmen ders yükü, CSV ve Yazdır/PDF) · `ConfirmDialog`, `WeekCalendar`, `validation.js`, `exportCsv.js` |
 
+## 3.1 Denge Studio — eklenen ekranlar ve akışlar (EKLENDİ)
+
+| Ekran | Adres | Ne yapar? |
+|---|---|---|
+| Karşılama | `#giris` | Bordo geçişli, animasyonlu arka plan; **Üye Girişi** ve **Yönetici Girişi** kartları. Oturum açıksa kişi doğrudan kendi paneline gider. |
+| Yönetici girişi | `#yonetici-giris` | Kullanıcı adı veya e-posta + şifre; ilk kurulum formu; hatalı girişte anlaşılır mesaj. |
+| Şifremi unuttum | `#sifremi-unuttum` | 6 haneli kod iste → kod + yeni şifre (kod 15 dk geçerli, API konsolunda / e-postada). |
+| Üye girişi | `#uye-giris` | Ad soyad + şifre. Yönetici ekranı hiç gösterilmez. |
+| Genel Bakış | `#home` | Toplam üye, eğitmen, salon, bugünkü ders, **bugünkü ve aylık gelir** (sayım animasyonlu), bugünkü program, yaklaşan üyelik bitişleri, son eklenen üyeler, bekleyen rezervasyonlar. |
+| Üyeler | `#members` | Durum (aktif / pasif / bitiyor / süresi doldu) filtresi, aktif-pasif yapma, e-posta, telefon, üyelik tarihleri, ders hakkı, giriş şifresi. |
+| Üye profil kartı | `#profile/5` | Katıldığı ders, kalan hak, iptal sayısı, üyelik süresi çubuğu, yaklaşan dersler, ders geçmişi, ödeme geçmişi; bildirim gönderme ve şifre belirleme. |
+| Pilates Hafıza Haritası | `#journey/5` · üye: `#uye/yolculuk` | "Pilates yolculuğunda 3. ayın!" başlığı, ilerleme halkası, 6 aylık devamlılık grafiği, rozetler, hedefler (ilerleme çubuğu), eğitmen notları. Yönetici hedef ve not ekler. |
+| Ders Programı | `#sessions` | **Günlük / haftalık / aylık** görünüm. Oturum panelinde katılım (katıldı / gelmedi) ve bekleme listesi; dolu derse eklenen üye sıraya girer. |
+| Aidat Takibi | `#dues` | **Gecikti** durumu ve filtresi, ödeme yöntemi (nakit / kart / havale), son ödeme günü. |
+| Devamlılık Radarı | `#radar` | Uzun süredir gelmeyenler, üyeliği bitenler, sık iptal edenler; seçilenlere düzenlenebilir nazik hatırlatma. |
+| Bildirimler | `#notifications` | Tüm üyelere veya seçilenlere duyuru, otomatik hatırlatmaları şimdi çalıştırma, gönderim geçmişi (okundu / e-posta durumu). |
+| Stüdyo Ayarları | `#settings` | Stüdyo bilgileri; son ödeme günü, hatırlatma süresi, devamsızlık ve iptal eşikleri, çevrim içi iptal süresi. |
+| Üye paneli | `#uye/...` | Hoş geldin, bir sonraki dersim, kalan ders hakkım, üyelik bitişim, haftalık programım; rezervasyon yap / iptal et / bekleme listesi; ders geçmişim; ödemelerim; bildirimlerim; şifre değiştir. |
+
+**Rol koruması arayüzde ve sunucuda:**
+- `App.jsx` açılışta `GET /api/auth/me` ile oturum sahibini öğrenir. Üye, adresi `#members` yaparsa yönetici sayfası hiç çizilmez; "Bu sayfaya erişiminiz yok" ekranı görünür.
+- Asıl koruma API'dedir: üyenin çerezi ile yönetici uçları **403** döner.
+- Oturum süresi dolarsa API **401** döner ve uygulama giriş ekranına döner (`studio:unauthorized` olayı).
+- Oturum çerezi HttpOnly'dir; JavaScript okuyamaz. İsteklerde `credentials: 'include'` kullanılır.
+
+**Yeni dosyalar:**
+- `context/AppContext.jsx`: oturum bilgisi ve kısa bildirimler (toast).
+- `layouts/MemberLayout.jsx`: üyeye özel üst menü.
+- `pages/AuthPages.jsx`, `MemberPages.jsx`, `MemberProfilePage.jsx`, `AdminJourneyPage.jsx`, `RadarPage.jsx`, `NotificationsPage.jsx`, `SettingsPage.jsx`.
+- `components/JourneyView.jsx`, `MonthCalendar.jsx`.
+- `services/auth.service.js`, `me.service.js`, `platform.service.js`.
+- `platform.css`.
+
+**Tasarım:** Bordo / Antrasit temaları korundu. Antrasit tema yönergedeki palete göre ayarlandı: zemin `#151519`, ikincil `#202027`, bordo `#781D36` / `#B13C5B`, yazı `#F5F0F1`, ikincil yazı `#A8A3A8`. Ekranlarda cam efektli kartlar, bordo geçişli oval düğmeler, 3D küre simgeler ve rozetler kullanıldı. Masaüstü, tablet ve mobilde test edildi.
+
 ## 4. Sunumda sorulabilecek akışlar
 
 ### "Sil'e basınca hangi istek gidiyor? Liste ne zaman güncelleniyor? Başarısız olursa ne görünüyor?"
@@ -61,6 +99,12 @@ Adres biçimi `#sayfa/parametre`. Örneğin Üyeler listesinde **Aidatlar** bağ
 
 ### "Salona bağlı oturum varsa ne oluyor?"
 Salonlar → **Sil** → API **409** döner → pencerede "Salon 1 salonuna bağlı 2 oturum var…" mesajı ve **Oturumları şu salona taşı** seçimi çıkar → `PUT moveRoomSessions` ardından `DELETE deleteRoom` gönderilir.
+
+### "Üye başka üyenin bilgisini görebilir mi?"
+Hayır. Üye paneli yalnızca `services/me.service.js` uçlarını kullanır ve bu uçların adresinde üye numarası yoktur. API üyeyi oturum çerezinden tanır (`MeController.MemberId`). Üye çerezi ile `GET /api/member-profiles/getProfile/1` çağrılırsa **403** döner.
+
+### "Aynı saatte iki derse kayıt / kontenjan nerede engelleniyor?"
+API'de `BookingService.Reserve` → `PostgresPlatformRepository.TryReserve`. Oturum satırı kilitlenir; mükerrer kayıt, 60 dakikadan yakın ikinci ders, kontenjan ve ders hakkı tek transaction içinde kontrol edilir. İhlalde **409** döner ve mesaj arayüzde kısa bildirim olarak görünür.
 
 ### Form doğrulama
 Boş/yalnızca boşluk ad, negatif veya 2'den fazla ondalıklı tutar, geçersiz dönem ve kapasite **arayüzde** engellenir: hata alanın altında kırmızı yazılır, istek gönderilmez. Kural atlanırsa (ör. Swagger) API de **400** döner ve mesaj formun altında görünür.
