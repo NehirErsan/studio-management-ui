@@ -1,19 +1,28 @@
-// Ders programını filtreler ve yeni veya mevcut oturumun formunu açar.
+// Ders programını filtreler; oturum ekleme, düzenleme, silme ve üye–oturum kayıtlarını yönetir.
+// (EKLENDİ) Haftalık takvim görünümü, kapasite, oturum silme ve oturuma üye ekleme / kaydı kaldırma.
 import { useCallback, useState } from 'react';
-import { studioDate } from '../api.js';
+import { addDays, dateLabel, shortDateLabel, startOfWeek, studioDate } from '../api.js';
 import { getLessonTypes, getRooms } from '../services/catalog.service.js';
 import {
+  addSessionMember,
   createSession,
+  deleteSession,
   getSessionById,
+  getSessionMembers,
   getSessions,
+  removeSessionMember,
   updateSession,
 } from '../services/session.service.js';
+import { getMembers } from '../services/member.service.js';
 import { getTrainers } from '../services/trainer.service.js';
 import useResource from '../hooks/useResource.js';
-import { PageHeading, Resource } from '../components/Feedback.jsx';
+import { ErrorMessage, PageHeading, Resource } from '../components/Feedback.jsx';
 import EditForm from '../components/EditForm.jsx';
+import ConfirmDialog from '../components/ConfirmDialog.jsx';
 import ScheduleTable from '../components/ScheduleTable.jsx';
+import WeekCalendar from '../components/WeekCalendar.jsx';
 import Icon from '../components/Icon.jsx';
+import { validateCapacity, validateDate, validateRequired, validateTime } from '../utils/validation.js';
 
 function SessionForm({ session, rooms, onSaved, onCancel }) {
   const lessons = useResource(getLessonTypes);
@@ -24,6 +33,7 @@ function SessionForm({ session, rooms, onSaved, onCancel }) {
     lessonTypeId: session.lessonTypeId || '',
     roomId: session.roomId || '',
     trainerId: session.trainerId || '',
+    capacity: session.capacity ?? 10,
   };
   return (
     <section className="panel form-panel">
@@ -35,36 +45,12 @@ function SessionForm({ session, rooms, onSaved, onCancel }) {
               <EditForm
                 initial={initial}
                 fields={[
-                  {
-                    name: 'date',
-                    label: 'Tarih',
-                    type: 'date',
-                    required: true,
-                    min: '0001-01-02',
-                    max: '9999-12-31',
-                  },
-                  { name: 'time', label: 'Saat', type: 'time', required: true, step: 60 },
-                  {
-                    name: 'lessonTypeId',
-                    label: 'Ders türü',
-                    type: 'select',
-                    required: true,
-                    options: lessonOptions,
-                  },
-                  {
-                    name: 'roomId',
-                    label: 'Salon',
-                    type: 'select',
-                    required: true,
-                    options: rooms,
-                  },
-                  {
-                    name: 'trainerId',
-                    label: 'Eğitmen',
-                    type: 'select',
-                    required: true,
-                    options: trainerOptions,
-                  },
+                  { name: 'date', label: 'Tarih', type: 'date', required: true, min: '0001-01-02', max: '9999-12-31', validate: validateDate },
+                  { name: 'time', label: 'Saat', type: 'time', required: true, step: 60, validate: validateTime },
+                  { name: 'lessonTypeId', label: 'Ders türü', type: 'select', required: true, options: lessonOptions, validate: (v) => validateRequired(v, 'Ders türü') },
+                  { name: 'roomId', label: 'Salon', type: 'select', required: true, options: rooms, validate: (v) => validateRequired(v, 'Salon') },
+                  { name: 'trainerId', label: 'Eğitmen', type: 'select', required: true, options: trainerOptions, validate: (v) => validateRequired(v, 'Eğitmen') },
+                  { name: 'capacity', label: 'Kapasite (kişi)', type: 'number', min: 1, max: 100, step: 1, required: true, inputMode: 'numeric', help: 'Oturuma kaydedilebilecek en fazla üye sayısı', validate: validateCapacity },
                 ]}
                 label={session.id ? 'Oturumu güncelle' : 'Oturumu ekle'}
                 onCancel={onCancel}
@@ -90,30 +76,109 @@ function ExistingSession({ id, ...props }) {
     <Resource resource={detail}>{(data) => <SessionForm session={data} {...props} />}</Resource>
   );
 }
+
+// (EKLENDİ) Seçilen oturumun kayıtlı üyeleri. Yanlış kayıt "Kaydı kaldır" ile silinir;
+// yalnızca üye–oturum bağı kalkar, üye ve oturum korunur.
+function SessionMembers({ session, onChanged, onClose }) {
+  const loadMembers = useCallback((options) => getSessionMembers(session.id, options), [session.id]);
+  const booked = useResource(loadMembers);
+  const allMembers = useResource(getMembers);
+  const [memberId, setMemberId] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  const [removing, setRemoving] = useState(null);
+  const [notice, setNotice] = useState('');
+
+  async function add(event) {
+    event.preventDefault();
+    if (!memberId) { setError({ status: 400, message: 'Eklemek için listeden bir üye seçin.' }); return; }
+    setBusy(true); setError(null); setNotice('');
+    try {
+      await addSessionMember(session.id, memberId);
+      setNotice('Üye oturuma kaydedildi.');
+      setMemberId('');
+      booked.reload(); onChanged();
+    } catch (failure) { setError(failure); }
+    finally { setBusy(false); }
+  }
+
+  return <section className="panel form-panel" aria-labelledby="session-members-title">
+    <div className="panel-title-row">
+      <div>
+        <span className="eyebrow">OTURUM KAYITLARI</span>
+        <h2 id="session-members-title">{session.lesson} · {dateLabel(session.date)} {session.time}</h2>
+        <p className="muted">{session.room} · {session.trainer}</p>
+      </div>
+      <button className="icon-button" type="button" aria-label="Paneli kapat" onClick={onClose}><Icon name="close" /></button>
+    </div>
+    {notice && <p className="success" role="status">{notice}</p>}
+    <Resource resource={booked}>{(data) => <>
+      <p className="selection-summary">Doluluk: <strong>{data.bookedCount} / {data.capacity}</strong>{data.bookedCount >= data.capacity ? ' · Oturum dolu' : ''}</p>
+      <Resource resource={allMembers} empty="Kayıt için önce üye ekleyin.">{(members) => {
+        const available = members.filter((m) => !data.members.some((b) => b.id === m.id));
+        return <form className="inline-form" onSubmit={add} noValidate>
+          <label className="field"><span>Oturuma üye ekle</span>
+            <select value={memberId} onChange={(e) => { setMemberId(e.target.value); setError(null); }} disabled={busy}>
+              <option value="">Üye seçin</option>
+              {available.map((m) => <option key={m.id} value={m.id}>{m.name} · #{m.id}</option>)}
+            </select>
+          </label>
+          <button className="button primary" type="submit" disabled={busy}>{busy ? 'Ekleniyor…' : 'Kaydet'}</button>
+        </form>;
+      }}</Resource>
+      <ErrorMessage error={error} />
+      {data.members.length === 0
+        ? <div className="feedback empty">Bu oturuma henüz üye kaydedilmedi.</div>
+        : <ul className="member-chips">{data.members.map((m) => <li key={m.id}>
+            <span>{m.name} <small>#{m.id}</small></span>
+            <button type="button" className="text-button danger-text" onClick={() => setRemoving(m)} aria-label={`${m.name} kaydını bu oturumdan kaldır`}>Kaydı kaldır</button>
+          </li>)}</ul>}
+    </>}</Resource>
+    {removing && <ConfirmDialog
+      title="Oturum kaydını kaldır"
+      message={<p><strong>{removing.name}</strong> bu oturumdan çıkarılacak. Üye, oturum ve üyenin diğer kayıtları silinmez.</p>}
+      confirmLabel="Kaydı kaldır"
+      onConfirm={() => removeSessionMember(session.id, removing.id)}
+      onClose={(done) => { if (done) { setNotice(`${removing.name} oturumdan çıkarıldı.`); booked.reload(); onChanged(); } setRemoving(null); }}
+    />}
+  </section>;
+}
+
 export default function SessionsPage({ startCreating = false }) {
+  const [view, setView] = useState('list');            // 'list' | 'week'
   const [date, setDate] = useState(studioDate());
+  const [weekStart, setWeekStart] = useState(startOfWeek(studioDate()));
   const [roomId, setRoomId] = useState('');
   const [editing, setEditing] = useState(startCreating ? {} : null);
+  const [members, setMembers] = useState(null);       // üyeleri gösterilen oturum
+  const [deleting, setDeleting] = useState(null);
   const [notice, setNotice] = useState('');
   const rooms = useResource(getRooms);
+  // Liste görünümünde tek gün, takvimde pazartesi–pazar aralığı istenir.
   const loadSessions = useCallback(
-    (options) => getSessions({ date, roomId }, options),
-    [date, roomId],
+    (options) => getSessions(view === 'week' ? { from: weekStart, to: addDays(weekStart, 7), roomId } : { date, roomId }, options),
+    [view, date, weekStart, roomId],
   );
   const sessions = useResource(loadSessions);
   function onSaved(saved) {
     setDate(saved.date);
+    setWeekStart(startOfWeek(saved.date));
     setRoomId('');
     setEditing(null);
     setNotice('Oturum kaydedildi. Kaydın tarihindeki program gösteriliyor.');
     sessions.reload();
   }
+  const scrollTop = () => window.scrollTo({ top: 0, behavior: 'smooth' });
   return (
     <>
       <PageHeading
         title="Ders Programı"
-        description="Oturumları planlayın, tarih ve salona göre görüntüleyin."
+        description="Oturumları planlayın, tarih ve salona göre görüntüleyin, üyeleri oturumlara kaydedin."
       >
+        <div className="segmented" role="group" aria-label="Görünüm">
+          <button type="button" className={view === 'list' ? 'is-active' : ''} aria-pressed={view === 'list'} onClick={() => setView('list')}><Icon name="list" size={16} /> Liste</button>
+          <button type="button" className={view === 'week' ? 'is-active' : ''} aria-pressed={view === 'week'} onClick={() => setView('week')}><Icon name="calendar" size={16} /> Haftalık</button>
+        </div>
         <button className="button secondary" onClick={sessions.reload}>
           <Icon name="refresh" size={17} />
           Yenile
@@ -141,16 +206,19 @@ export default function SessionsPage({ startCreating = false }) {
         {(roomOptions) => (
           <>
             <section className="panel filter-panel">
-              <label className="field">
-                <span>Tarih filtresi</span>
-                <input
-                  type="date"
-                  value={date}
-                  min="0001-01-02"
-                  max="9999-12-31"
-                  onChange={(e) => setDate(e.target.value)}
-                />
-              </label>
+              {view === 'list' ? (
+                <label className="field">
+                  <span>Tarih filtresi</span>
+                  <input type="date" value={date} min="0001-01-02" max="9999-12-31" onChange={(e) => setDate(e.target.value)} />
+                </label>
+              ) : (
+                <div className="week-nav">
+                  <button type="button" className="icon-button" aria-label="Önceki hafta" onClick={() => setWeekStart(addDays(weekStart, -7))}><Icon name="chevronLeft" /></button>
+                  <strong>{shortDateLabel(weekStart)} – {shortDateLabel(addDays(weekStart, 6))}</strong>
+                  <button type="button" className="icon-button" aria-label="Sonraki hafta" onClick={() => setWeekStart(addDays(weekStart, 7))}><Icon name="chevronRight" /></button>
+                  <button type="button" className="button secondary" onClick={() => setWeekStart(startOfWeek(studioDate()))}>Bu hafta</button>
+                </div>
+              )}
               <label className="field">
                 <span>Salon filtresi</span>
                 <select value={roomId} onChange={(e) => setRoomId(e.target.value)}>
@@ -162,54 +230,56 @@ export default function SessionsPage({ startCreating = false }) {
                   ))}
                 </select>
               </label>
-              <button
-                className="button secondary"
-                onClick={() => {
-                  setDate('');
-                  setRoomId('');
-                }}
-              >
+              {view === 'list' && <button className="button secondary" onClick={() => { setDate(''); setRoomId(''); }}>
                 Filtreleri temizle
-              </button>
+              </button>}
             </section>
             {editing &&
               (editing.id ? (
-                <ExistingSession
-                  key={editing.id}
-                  id={editing.id}
-                  rooms={roomOptions}
-                  onSaved={onSaved}
-                  onCancel={() => setEditing(null)}
-                />
+                <ExistingSession key={editing.id} id={editing.id} rooms={roomOptions} onSaved={onSaved} onCancel={() => setEditing(null)} />
               ) : (
-                <SessionForm
-                  key="new"
-                  session={{ date }}
-                  rooms={roomOptions}
-                  onSaved={onSaved}
-                  onCancel={() => setEditing(null)}
-                />
+                <SessionForm key="new" session={{ date: date || studioDate() }} rooms={roomOptions} onSaved={onSaved} onCancel={() => setEditing(null)} />
               ))}
           </>
         )}
       </Resource>
+      {members && <SessionMembers key={members.id} session={members} onChanged={sessions.reload} onClose={() => setMembers(null)} />}
+      {deleting && <ConfirmDialog
+        title="Oturumu sil"
+        message={<>
+          <p><strong>{deleting.lesson}</strong> · {dateLabel(deleting.date)} {deleting.time} · {deleting.room}</p>
+          <p className="muted">{deleting.bookedCount > 0 ? `Bu oturuma kayıtlı ${deleting.bookedCount} üyenin oturum kaydı da kaldırılacak. ` : ''}Üyeler, salon ve eğitmen silinmez.</p>
+        </>}
+        confirmLabel="Oturumu sil"
+        onConfirm={() => deleteSession(deleting.id)}
+        onClose={(done) => {
+          if (done) {
+            setNotice('Oturum silindi.');
+            if (members?.id === deleting.id) setMembers(null);
+            if (editing?.id === deleting.id) setEditing(null);
+            sessions.reload();
+          }
+          setDeleting(null);
+        }}
+      />}
       <section className="panel">
         <div className="panel-heading">
-          <h2>Planlanan dersler</h2>
+          <h2>{view === 'week' ? 'Haftalık takvim' : 'Planlanan dersler'}</h2>
+          {view === 'week' && <p className="muted">Bir derse tıklayarak kayıtlı üyeleri yönetin.</p>}
         </div>
         <Resource
           resource={sessions}
-          empty="Seçilen filtrelere uygun ders bulunmuyor. Farklı bir tarih seçebilir veya filtreleri temizleyebilirsiniz."
+          empty={view === 'week' ? 'Bu hafta planlanmış ders yok.' : 'Seçilen filtrelere uygun ders bulunmuyor. Farklı bir tarih seçebilir veya filtreleri temizleyebilirsiniz.'}
         >
-          {(data) => (
+          {(data) => view === 'week' ? (
+            <WeekCalendar weekStart={weekStart} sessions={data} onSelect={(session) => { setMembers(session); scrollTop(); }} />
+          ) : (
             <ScheduleTable
               sessions={data}
               showDate
-              onEdit={(session) => {
-                setEditing(session);
-                setNotice('');
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
+              onMembers={(session) => { setMembers(session); setNotice(''); scrollTop(); }}
+              onEdit={(session) => { setEditing(session); setNotice(''); scrollTop(); }}
+              onDelete={(session) => { setDeleting(session); setNotice(''); }}
             />
           )}
         </Resource>

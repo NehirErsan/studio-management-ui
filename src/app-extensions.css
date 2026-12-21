@@ -1,0 +1,100 @@
+/* (EKLENDİ) Proje geliştirmeleriyle gelen bileşenlerin stilleri: doğrulama, onay penceresi,
+   haftalık takvim, aidat ve rapor ekranları. Mevcut tema değişkenlerini (--purple, --border...) kullanır. */
+
+/* Form doğrulama */
+.field-error { color: #a23b32 !important; font-weight: 500; font-size: .8rem; }
+.field.has-error input, .field.has-error select { border-color: #c8564b; background: #fff8f6; }
+
+/* Tehlikeli işlemler */
+.button.danger { background: #a8402f; color: #fff; }
+.button.danger:hover { background: #8c3326; }
+.danger-text { color: #a8402f !important; }
+.danger-outline { color: #a8402f; }
+.danger-outline:hover { background: #fbecea; border-color: #e2b3ab; }
+.text-button:disabled { opacity: .55; cursor: wait; }
+
+/* Onay penceresi */
+.confirm-dialog { border: 1px solid var(--border); border-radius: 16px; padding: 26px; width: min(520px, calc(100vw - 32px)); background: var(--paper, #fff); color: inherit; box-shadow: 0 24px 60px #1d2b2240; }
+.confirm-dialog::backdrop { background: #17223e66; }
+.confirm-dialog h2 { margin-bottom: 12px; }
+.confirm-message p { margin-bottom: 8px; }
+.confirm-dialog .feedback { margin: 14px 0 0; padding: 16px; }
+.move-box { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; padding: 14px; border: 1px dashed #bccabf; border-radius: 10px; }
+.move-box .field { flex: 1 1 200px; }
+
+/* Katalog kartları */
+.catalog-card h2 { margin-bottom: 6px; }
+.catalog-meta { margin: 0 0 6px; font-weight: 600; color: #31593f; }
+.card-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.card-actions .button { min-height: 38px; padding: 7px 11px; }
+
+/* Görünüm seçici (Liste / Haftalık) */
+.segmented { display: inline-flex; border: 1px solid #cfd9cc; border-radius: 9px; overflow: hidden; background: #fffdf8; }
+.segmented button { border: 0; background: none; padding: 9px 13px; display: inline-flex; gap: 6px; align-items: center; font-size: .86rem; font-weight: 600; color: #48604f; min-height: 42px; }
+.segmented button.is-active { background: #31593f; color: #fff; }
+
+/* Haftalık takvim */
+.week-nav { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.week-nav strong { min-width: 190px; text-align: center; font-size: .92rem; }
+.week-scroll { overflow-x: auto; padding: 0 18px 18px; }
+.week-grid { display: grid; grid-template-columns: repeat(7, minmax(118px, 1fr)); gap: 8px; min-width: 860px; }
+.week-day { background: #f6f6ef; border: 1px solid var(--border); border-radius: 12px; padding: 10px; min-height: 170px; display: flex; flex-direction: column; gap: 8px; }
+.week-day.is-today { border-color: #6c9176; box-shadow: inset 0 3px #e6a88b; }
+.week-day header { font-size: .8rem; font-weight: 700; color: #425a49; text-transform: capitalize; display: flex; justify-content: space-between; gap: 6px; }
+.today-dot { font-size: .68rem; background: #e6a88b; color: #263b2d; border-radius: 10px; padding: 1px 7px; }
+.week-empty { color: #8a968c; font-size: .8rem; margin: 6px 0 0; }
+.week-session { text-align: left; border: 1px solid #cfd9cc; background: #fffefa; border-radius: 9px; padding: 8px 9px; display: grid; gap: 2px; font-size: .78rem; color: #3b5143; }
+.week-session strong { font-size: .82rem; color: #25362b; }
+.week-session:hover { border-color: #6c9176; background: #eef3ea; }
+.week-session.is-full { border-color: #e3c08d; background: #fff7ea; }
+
+/* Oturum üyeleri paneli */
+.panel-title-row { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.inline-form { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; margin: 18px 0 6px; }
+.inline-form .field { flex: 1 1 240px; max-width: 420px; }
+.member-chips { list-style: none; padding: 0; margin: 16px 0 0; display: grid; gap: 8px; }
+.member-chips li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 14px; border: 1px solid var(--border); border-radius: 10px; background: #fffefa; }
+
+/* Raporlar */
+.report-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 24px; }
+.report-card { background: var(--paper, #fff); border: 1px solid var(--border); border-radius: 13px; padding: 18px; display: grid; gap: 6px; border-top-width: 4px; }
+.report-card.green { border-top-color: #4f8a63; }
+.report-card.amber { border-top-color: #d79a4b; }
+.report-value { font-size: 1.7rem; font-weight: 650; letter-spacing: -.5px; color: #284632; font-variant-numeric: tabular-nums; }
+.report-card.amber .report-value { color: #85531c; }
+.report-columns { display: grid; grid-template-columns: 1.2fr 1fr; gap: 24px; align-items: start; }
+.legend { display: flex; gap: 14px; font-size: .8rem; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.dot.collected, .bar.collected { background: #4f8a63; }
+.dot.pending, .bar.pending { background: #e0ad6a; }
+.trend-chart { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; height: 200px; padding: 0 26px 16px; align-items: end; }
+.trend-month { display: grid; grid-template-rows: 1fr auto; height: 100%; gap: 6px; }
+.trend-bars { display: flex; gap: 4px; align-items: flex-end; justify-content: center; height: 100%; border-bottom: 1px solid var(--border); }
+.bar { width: 40%; max-width: 26px; min-height: 2px; border-radius: 5px 5px 0 0; transition: height .3s; }
+.trend-label { text-align: center; font-size: .74rem; color: var(--muted); text-transform: capitalize; }
+
+@media (max-width: 1150px) {
+  .report-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .report-columns { grid-template-columns: 1fr; }
+}
+@media (max-width: 760px) {
+  .report-grid { gap: 8px; }
+  .report-card { padding: 14px 12px; }
+  .report-value { font-size: 1.25rem; }
+  .trend-chart { padding-inline: 14px; height: 160px; gap: 6px; }
+  .segmented button { padding-inline: 10px; }
+  .week-scroll { padding: 0 12px 12px; }
+  .member-chips li { flex-wrap: wrap; }
+  .confirm-dialog { padding: 20px; }
+}
+
+/* Yazdır / PDF: menü ve düğmeler gizlenir, rapor tam genişlikte basılır */
+@media print {
+  .sidebar, .toolbar, .app-footer, .heading-actions, .no-print, .skip-link { display: none !important; }
+  .workspace { margin-left: 0 !important; }
+  main { padding: 0 !important; }
+  .panel, .report-card { break-inside: avoid; box-shadow: none; }
+  .report-grid { grid-template-columns: repeat(4, 1fr); }
+  .report-columns { grid-template-columns: 1fr; }
+}
