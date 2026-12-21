@@ -51,13 +51,27 @@ export default function HomePage() {
       <svg className="studio-motion" viewBox="0 0 420 236" fill="none" aria-hidden="true">
         <defs><pattern id="studio-grid" width="23" height="23" patternUnits="userSpaceOnUse"><path d="M23 0H0v23" stroke="#e4ecd9" strokeOpacity=".24" /></pattern></defs>
         <path fill="url(#studio-grid)" opacity=".48" d="M0 0h420v236H0z" />
-        <circle cx="298" cy="116" r="86" fill="#e6a88b" />
-        <circle cx="298" cy="116" r="72" stroke="#213b2e" strokeOpacity=".55" strokeDasharray="3 7" />
+        {/* DEĞİŞTİ: düz daire yerine renkleri temadan gelen 3D elips (küre) */}
+        <defs>
+          <radialGradient id="studio-orb" cx="36%" cy="30%" r="75%">
+            <stop offset="0" style={{ stopColor: 'var(--orb-light)' }} />
+            <stop offset=".45" style={{ stopColor: 'var(--orb-mid)' }} />
+            <stop offset="1" style={{ stopColor: 'var(--orb-dark)' }} />
+          </radialGradient>
+          <radialGradient id="studio-orb-shadow" cx="50%" cy="50%" r="50%">
+            <stop offset="0" stopColor="#000" stopOpacity=".45" />
+            <stop offset="1" stopColor="#000" stopOpacity="0" />
+          </radialGradient>
+        </defs>
+        <ellipse cx="300" cy="206" rx="92" ry="14" fill="url(#studio-orb-shadow)" />
+        <ellipse cx="298" cy="112" rx="104" ry="34" stroke="var(--orb-ring)" strokeOpacity=".55" transform="rotate(-14 298 112)" />
+        <ellipse cx="298" cy="112" rx="80" ry="88" fill="url(#studio-orb)" />
+        <ellipse cx="272" cy="72" rx="26" ry="14" fill="#fff" fillOpacity=".16" transform="rotate(-24 272 72)" />
+        <ellipse cx="298" cy="112" rx="104" ry="34" stroke="var(--orb-ring)" strokeOpacity=".9" strokeDasharray="160 500" transform="rotate(-14 298 112)" />
         <path d="M12 189c55 0 95-4 136-37 39-32 58-99 111-113 60-16 135 35 163 78" stroke="#f4f2dd" strokeWidth="2.4" />
         <path d="M19 213c104-6 123-32 153-64 43-47 76-67 117-68 55-1 99 23 131 48" stroke="#f4f2dd" strokeWidth="1.4" strokeOpacity=".69" />
         <path d="M66 231c67-11 110-32 133-60 29-35 52-54 96-48 26 3 89 28 125 51" stroke="#f4f2dd" strokeWidth="1.4" strokeOpacity=".65" />
         <circle cx="148" cy="152" r="5" fill="#f4f2dd" stroke="#20382d" strokeWidth="2" />
-        <path d="M298 101v30m-15-15h30" stroke="#213b2e" strokeWidth="1.4" />
       </svg>
     </section>
 

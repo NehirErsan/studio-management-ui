@@ -67,18 +67,20 @@ Boş/yalnızca boşluk ad, negatif veya 2'den fazla ondalıklı tutar, geçersiz
 
 ## 5. Tasarım ve renk temaları (EKLENDİ)
 
-Üst çubuktaki seçiciyle iki tema arasında geçiş yapılır:
+Üst çubuktaki oval seçiciyle iki tema arasında geçiş yapılır:
 
 | Tema | Karakter | Ana renkler |
 |---|---|---|
-| **Fildişi** | Aydınlık, sıcak, gündüz kullanımı | Fildişi zemin, koyu zeytin yeşili, bakır vurgu |
-| **Gece** | Koyu ama saf siyah değil, göz yormaz | Antrasit-mavi zemin, şampanya altını, adaçayı vurgu |
+| **Bordo** | Aydınlık, gündüz kullanımı | İnci grisi zemin, antrasit yazı, bordo ana renk, gül altını vurgu |
+| **Antrasit** | Koyu ama saf siyah değil, göz yormaz | Antrasit zemin, açık bordo ve gül altını vurgu |
 
-- Seçim tarayıcıda hatırlanır; ilk açılışta işletim sisteminin açık/koyu tercihi kullanılır. Sayfa çizilmeden önce uygulandığı için açılışta renk yanıp sönmez (`index.html`).
-- Geçiş, düğmenin bulunduğu noktadan yayılan dairesel bir animasyonla yapılır; "hareketi azalt" ayarı açıksa animasyon kapanır.
-- Derinlik (3D) etkisi: katmanlı gölgeler, kartların üst kenarında ince ışık çizgisi, yumuşak dikey gradyanlar, üzerine gelince hafif yükselen kartlar, küre biçimli renk örnekleri.
-- Tüm renkler `src/luxe-theme.css` içindeki değişkenlerden gelir; bileşenler renk değil değişken kullanır. Yeni tema eklemek için yalnızca bir değişken bloğu eklemek yeterlidir.
-- Kod: `hooks/useTheme.js` (seçim ve kayıt), `components/ThemeToggle.jsx` (seçici), `layouts/DashboardLayout.jsx` (ortak yerleşimde tutulur), `components/Toolbar.jsx` (gösterilir).
+- **Renk geçişleri:** Kenar menüsü ve karşılama alanı antrasitten bordoya akan gradyanlarla boyanır.
+- **Oval biçim:** Düğmeler, form alanları, rozetler, menü öğeleri ve tema seçici kapsül (oval) biçimindedir. Kart ve paneller geniş yuvarlak köşelidir.
+- **3D görünüm:** Simgeler ve karşılama alanındaki elips, ışık alan küre gibi çizilir. Düğmelerde üstte ışık, altta iç gölge vardır. Kartlar katmanlı gölgeyle zeminden ayrılır ve fareyle üzerine gelince hafifçe yükselir. Grafik çubukları silindir gibi gölgelenir.
+- **Geçiş animasyonu:** Tema, tıklanan noktadan yayılan elips biçimli bir animasyonla değişir. "Hareketi azalt" ayarı açıksa animasyon kapanır.
+- **Hatırlama:** Seçim tarayıcıda saklanır. İlk açılışta işletim sisteminin açık/koyu tercihi kullanılır. Tema sayfa çizilmeden önce uygulandığı için açılışta renk yanıp sönmez (`index.html`).
+- **Tek kaynak:** Tüm renkler `src/luxe-theme.css` içindeki değişkenlerden gelir. Yeni tema eklemek için tek bir değişken bloğu yeterlidir.
+- **Kod:** `hooks/useTheme.js` (seçim ve kayıt), `components/ThemeToggle.jsx` (seçici), `layouts/DashboardLayout.jsx` (ortak yerleşim), `components/Toolbar.jsx` (gösterim), `pages/HomePage.jsx` (3D elips çizimi, DEĞİŞTİ).
 
 ## 6. Mobil uyum
 760 px altında menü hamburger düğmesiyle açılır, tablolar yana kaydırılır, rapor kartları 2 sütuna, formlar tek sütuna iner; haftalık takvim yatay kaydırılır. Yazdırırken menü ve düğmeler gizlenir.

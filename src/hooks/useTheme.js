@@ -4,11 +4,11 @@ import { useCallback, useEffect, useState } from 'react';
 import { flushSync } from 'react-dom';
 
 export const THEMES = [
-  { id: 'ivory', label: 'Fildişi', hint: 'Aydınlık, sıcak tonlar' },
-  { id: 'night', label: 'Gece', hint: 'Koyu, göz yormayan tonlar' },
+  { id: 'bordo', label: 'Bordo', hint: 'Aydınlık inci zemin, bordo vurgular' },
+  { id: 'antrasit', label: 'Antrasit', hint: 'Koyu antrasit zemin, göz yormayan tonlar' },
 ];
 const STORAGE_KEY = 'studio-theme';
-const BAR_COLORS = { ivory: '#1d2c24', night: '#0e1316' };
+const BAR_COLORS = { bordo: '#2b2e34', antrasit: '#16181c' };
 
 function savedTheme() {
   try { return localStorage.getItem(STORAGE_KEY); } catch { return null; }
@@ -18,7 +18,7 @@ function savedTheme() {
 export function initialTheme() {
   const saved = savedTheme();
   if (THEMES.some((theme) => theme.id === saved)) return saved;
-  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'night' : 'ivory';
+  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'antrasit' : 'bordo';
 }
 
 export default function useTheme() {
