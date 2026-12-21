@@ -2,7 +2,7 @@
 import { shortDateLabel } from '../api.js';
 
 // Haftalık etkinlik çizgi grafiği: yumuşak eğri, altında bordo geçişli alan, en yüksek haftada işaret.
-export function ActivityChart({ weeks }) {
+export function ActivityChart({ weeks, unit = 'ders' }) {
   const width = 520, height = 210, padX = 30, padTop = 34, padBottom = 30;
   const max = Math.max(3, ...weeks.map((w) => w.count));
   const step = (width - padX * 2) / Math.max(1, weeks.length - 1);
@@ -17,7 +17,7 @@ export function ActivityChart({ weeks }) {
   const best = weeks.reduce((bi, w, i) => (w.count > weeks[bi].count ? i : bi), 0);
   const [bx, by] = points[best];
   return <svg className="activity-chart" viewBox={`0 0 ${width} ${height}`} role="img"
-    aria-label={weeks.map((w) => `${shortDateLabel(w.weekStart)} haftası ${w.count} ders`).join(', ')}>
+    aria-label={weeks.map((w) => `${shortDateLabel(w.weekStart)} haftası ${w.count} ${unit}`).join(', ')}>
     <defs>
       <linearGradient id="activity-area" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="var(--primary-2)" stopOpacity=".42" /><stop offset="1" stopColor="var(--primary-2)" stopOpacity="0" /></linearGradient>
       <linearGradient id="activity-line" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="var(--accent)" /><stop offset="1" stopColor="var(--primary-2)" /></linearGradient>
@@ -29,7 +29,7 @@ export function ActivityChart({ weeks }) {
     <circle cx={bx} cy={by} r="6.5" className="chart-dot" />
     <g transform={`translate(${Math.min(Math.max(bx, 46), width - 46)}, ${Math.max(by - 22, 14)})`}>
       <rect x="-40" y="-14" width="80" height="24" rx="12" className="chart-bubble" />
-      <text textAnchor="middle" y="3" className="chart-bubble-text">{weeks[best].count} ders</text>
+      <text textAnchor="middle" y="3" className="chart-bubble-text">{weeks[best].count} {unit}</text>
     </g>
     {weeks.map((w, i) => <text key={w.weekStart} x={points[i][0]} y={height - 8} textAnchor={i === 0 ? 'start' : i === weeks.length - 1 ? 'end' : 'middle'} dx={i === 0 ? -12 : i === weeks.length - 1 ? 12 : 0} className="chart-label">{i === weeks.length - 1 ? 'Bu hafta' : new Date(`${w.weekStart}T12:00:00`).getDate() + ' ' + new Intl.DateTimeFormat('tr-TR', { month: 'short' }).format(new Date(`${w.weekStart}T12:00:00`))}</text>)}
   </svg>;

@@ -1,103 +1,156 @@
-// Genel bakış ekranı. (DEĞİŞTİ) Tüm sayılar tek istekte genel bakış servisinden (platform.service.js → getOverview) gelir:
-// toplam üye / eğitmen / salon, bugünkü ders sayısı, bugünkü ve aylık gelir (ödeme tarihine göre),
-// yaklaşan üyelik bitişleri, bugünkü program, son eklenen üyeler ve bekleyen rezervasyonlar (bekleme listesi).
-import { useState } from 'react';
+// Genel bakış ekranı. (DEĞİŞTİ) Referans tasarım düzeni: karşılama + sağda öne çıkan sayılar, fotoğraflı ana kart,
+// 8 haftalık katılım grafiği, tahsilat ve doluluk göstergeleri, "bugün yapılacaklar" listesi, bugünkü program
+// zaman çizelgesi ve takip listeleri. Veriler yalnızca servis dosyalarından gelir; toplamlar API'de hesaplanır.
+import { useCallback } from 'react';
 import useResource from '../hooks/useResource.js';
-import { dateLabel, initials, money, shortDateLabel, studioDate, timeAgo } from '../api.js';
-import { getOverview } from '../services/platform.service.js';
+import { addDays, dateLabel, firstName, initials, money, shortDateLabel, startOfWeek, studioDate, timeAgo } from '../api.js';
+import { getOverview, getRadar } from '../services/platform.service.js';
+import { getSessions } from '../services/session.service.js';
+import { getFinanceReport } from '../services/report.service.js';
+import { getDues } from '../services/due.service.js';
 import { Resource } from '../components/Feedback.jsx';
-import StatCard from '../components/StatCard.jsx';
-import ScheduleTable from '../components/ScheduleTable.jsx';
+import { ActivityChart, Gauge } from '../components/DashboardWidgets.jsx';
 import Icon from '../components/Icon.jsx';
-
-// Salon filtresi yüklenmiş listeyi kullanır; yeniden istek göndermez.
-function TodaySchedule({ sessions, selectedRoom, onRoomChange }) {
-  const rooms = [...new Set(sessions.map((session) => session.room))];
-  const room = rooms.includes(selectedRoom) ? selectedRoom : '';
-  const visible = room ? sessions.filter((session) => session.room === room) : sessions;
-  if (sessions.length === 0) return <div className="feedback empty" role="status"><strong>Bugün ders yok</strong><p>Yeni oturum ekleyebilir veya tüm programı açabilirsiniz.</p></div>;
-  return <>
-    <div className="schedule-controls">
-      <label className="field">
-        <span>Salona göre filtrele</span>
-        <select value={room} onChange={(event) => onRoomChange(event.target.value)}>
-          <option value="">Tüm salonlar</option>
-          {rooms.map((name) => <option key={name} value={name}>{name}</option>)}
-        </select>
-      </label>
-      <p className="schedule-count" aria-live="polite">
-        {room ? `${visible.length} / ${sessions.length} oturum` : `${sessions.length} oturum`}
-      </p>
-    </div>
-    <ScheduleTable sessions={visible} />
-  </>;
-}
+import { useApp } from '../context/AppContext.jsx';
+import heroImage from '../assets/pilates-hero.jpg';
 
 const statusLabel = { aktif: 'Aktif', pasif: 'Pasif', bitiyor: 'Bitiyor', 'suresi-doldu': 'Süresi doldu' };
 
+// Son 8 haftanın rezervasyon sayıları (oturumlardaki kayıtlı üye sayısının haftalık toplamı).
+function weeklyBookings(sessions, firstWeek) {
+  return Array.from({ length: 8 }, (_, i) => {
+    const weekStart = addDays(firstWeek, i * 7);
+    const weekEnd = addDays(weekStart, 7);
+    return { weekStart, count: sessions.filter((s) => s.date >= weekStart && s.date < weekEnd).reduce((sum, s) => sum + s.bookedCount, 0) };
+  });
+}
+
 export default function HomePage() {
-  const [selectedRoom, setSelectedRoom] = useState('');
+  const { user } = useApp();
+  const today = studioDate();
+  const firstWeek = addDays(startOfWeek(today), -49);
   const overview = useResource(getOverview);
+  const loadSessions = useCallback((options) => getSessions({ from: firstWeek, to: addDays(firstWeek, 56) }, options), [firstWeek]);
+  const sessions = useResource(loadSessions);
+  const loadReport = useCallback((options) => getFinanceReport(today, options), [today]);
+  const report = useResource(loadReport);
+  const loadOverdue = useCallback((options) => getDues({ status: 'overdue' }, options), []);
+  const overdue = useResource(loadOverdue);
+  const radar = useResource(getRadar);
+  const reloadAll = () => { overview.reload(); sessions.reload(); report.reload(); overdue.reload(); radar.reload(); };
 
-  return <>
-    <section className="studio-welcome" aria-labelledby="home-title">
-      <div className="studio-welcome-copy">
-        <p className="studio-kicker"><span /> {dateLabel(studioDate())}</p>
-        <h1 id="home-title">Genel Bakış</h1>
-        <p>Bugünün derslerini, gelirini ve takip edilmesi gereken üyeleri tek bakışta görün.</p>
-        <div className="studio-actions">
-          <a className="button studio-action-solid" href="#sessions/new"><Icon name="plus" size={18} /> Yeni oturum</a>
-          <a className="button studio-action-outline" href="#members/new"><Icon name="member-add" size={18} /> Yeni üye</a>
+  return <Resource resource={overview}>{(data) => {
+    const booked = data.todaySessions.reduce((sum, s) => sum + s.bookedCount, 0);
+    const capacity = data.todaySessions.reduce((sum, s) => sum + s.capacity, 0);
+    const occupancy = capacity ? Math.round((booked / capacity) * 100) : 0;
+    const month = report.data?.month;
+    const collectedRate = month && month.collected + month.pending > 0 ? Math.round((month.collected / (month.collected + month.pending)) * 100) : 0;
+    const weeks = sessions.data ? weeklyBookings(sessions.data, firstWeek) : null;
+    const tasks = [
+      { key: 'expiring', icon: 'calendar', title: 'Üyeliği bitmek üzere', count: data.expiringMemberships.length, hint: 'Önümüzdeki 14 gün', href: '#radar' },
+      { key: 'waitlist', icon: 'clock', title: 'Bekleme listesindeki üye', count: data.pendingReservationCount, hint: 'Dolu derslerde sıradalar', href: '#sessions' },
+      { key: 'overdue', icon: 'wallet', title: 'Geciken aidat', count: overdue.data?.length ?? 0, hint: 'Son ödeme günü geçti', href: '#dues' },
+      { key: 'inactive', icon: 'radar', title: 'Uzun süredir gelmeyen', count: radar.data?.inactive.length ?? 0, hint: 'Devamlılık Radarı', href: '#radar' },
+    ];
+    const done = tasks.filter((t) => t.count === 0).length;
+    const latest = data.recentMembers[0];
+
+    return <>
+      <section className="dash-greeting">
+        <div>
+          <p className="eyebrow">{dateLabel(today).toLocaleUpperCase('tr-TR')}</p>
+          <h1>Merhaba {firstName(user?.name ?? '')}, stüdyoda bugün neler var?</h1>
+          <p className="muted">Gelir, doluluk ve takip edilmesi gereken üyeler tek bakışta.</p>
         </div>
-      </div>
-      <svg className="studio-motion" viewBox="0 0 420 236" fill="none" aria-hidden="true">
-        <defs><pattern id="studio-grid" width="23" height="23" patternUnits="userSpaceOnUse"><path d="M23 0H0v23" stroke="#e4ecd9" strokeOpacity=".24" /></pattern></defs>
-        <path fill="url(#studio-grid)" opacity=".48" d="M0 0h420v236H0z" />
-        {/* DEĞİŞTİ: düz daire yerine renkleri temadan gelen 3D elips (küre) */}
-        <defs>
-          <radialGradient id="studio-orb" cx="36%" cy="30%" r="75%">
-            <stop offset="0" style={{ stopColor: 'var(--orb-light)' }} />
-            <stop offset=".45" style={{ stopColor: 'var(--orb-mid)' }} />
-            <stop offset="1" style={{ stopColor: 'var(--orb-dark)' }} />
-          </radialGradient>
-          <radialGradient id="studio-orb-shadow" cx="50%" cy="50%" r="50%">
-            <stop offset="0" stopColor="#000" stopOpacity=".45" />
-            <stop offset="1" stopColor="#000" stopOpacity="0" />
-          </radialGradient>
-        </defs>
-        <ellipse cx="300" cy="206" rx="92" ry="14" fill="url(#studio-orb-shadow)" />
-        <ellipse cx="298" cy="112" rx="104" ry="34" stroke="var(--orb-ring)" strokeOpacity=".55" transform="rotate(-14 298 112)" />
-        <ellipse cx="298" cy="112" rx="80" ry="88" fill="url(#studio-orb)" />
-        <ellipse cx="272" cy="72" rx="26" ry="14" fill="#fff" fillOpacity=".16" transform="rotate(-24 272 72)" />
-        <ellipse cx="298" cy="112" rx="104" ry="34" stroke="var(--orb-ring)" strokeOpacity=".9" strokeDasharray="160 500" transform="rotate(-14 298 112)" />
-        <path d="M12 189c55 0 95-4 136-37 39-32 58-99 111-113 60-16 135 35 163 78" stroke="#f4f2dd" strokeWidth="2.4" />
-        <path d="M19 213c104-6 123-32 153-64 43-47 76-67 117-68 55-1 99 23 131 48" stroke="#f4f2dd" strokeWidth="1.4" strokeOpacity=".69" />
-        <path d="M66 231c67-11 110-32 133-60 29-35 52-54 96-48 26 3 89 28 125 51" stroke="#f4f2dd" strokeWidth="1.4" strokeOpacity=".65" />
-        <circle cx="148" cy="152" r="5" fill="#f4f2dd" stroke="#20382d" strokeWidth="2" />
-      </svg>
-    </section>
-
-    <Resource resource={overview}>{(data) => <>
-      <section aria-label="Stüdyo özeti" className="stats-grid stats-six">
-        <StatCard label="Toplam üye" value={data.members} caption={`${data.activeMembers} aktif üye`} icon="members" tone="purple" href="#members" />
-        <StatCard label="Eğitmen" value={data.trainers} caption="Kayıtlı eğitmen" icon="trainers" tone="blue" href="#trainers" />
-        <StatCard label="Salon" value={data.rooms} caption="Kayıtlı salon" icon="rooms" tone="green" href="#rooms" />
-        <StatCard label="Bugünkü ders" value={data.todaySessionCount} caption="Planlanan oturum" icon="calendar" tone="purple" href="#sessions" />
-        <StatCard label="Bugünkü gelir" value={data.todayRevenue} money caption="Bugün tahsil edilen" icon="wallet" tone="blue" href="#dues" />
-        <StatCard label="Aylık gelir" value={data.monthRevenue} money caption="Bu ay tahsil edilen" icon="chart" tone="green" href="#reports" />
+        <div className="greet-stats">
+          <span><Icon name="wallet" size={22} /><span><strong>{money(data.todayRevenue).replace(',00', '')}</strong><small>Bugünkü gelir</small></span></span>
+          <span><Icon name="calendar" size={22} /><span><strong>{data.todaySessionCount}</strong><small>Bugünkü ders</small></span></span>
+          <span><Icon name="members" size={22} /><span><strong>{data.activeMembers}</strong><small>Aktif üye</small></span></span>
+        </div>
       </section>
 
-      <section className="panel schedule-panel" aria-labelledby="today-title">
-        <div className="panel-heading">
-          <div><span className="eyebrow">DERS PROGRAMI</span><h2 id="today-title">Bugünkü ders programı</h2></div>
-          <div className="schedule-actions">
-            <button className="icon-button schedule-refresh" type="button" aria-label="Genel bakışı yenile" title="Genel bakışı yenile" onClick={overview.reload}><Icon name="refresh" size={19} /></button>
-            <a className="button secondary" href="#sessions">Tüm program <Icon name="arrow" size={16} /></a>
+      <div className="dash-grid">
+        <article className="dash-photo">
+          <img src={heroImage} alt="Reformer üzerinde pilates çalışan üye" width="1600" height="1068" loading="eager" decoding="async" />
+          <div className="dash-photo-shade" />
+          <div className="dash-photo-copy">
+            <p className="studio-kicker"><span /> Denge Studio</p>
+            <h2>Stüdyonu yönet,<br />dengeni koru.</h2>
+            <p>{data.members} üye · {data.trainers} eğitmen · {data.rooms} salon · bu ay {money(data.monthRevenue)} tahsilat</p>
+            <div className="studio-actions">
+              <a className="button studio-action-solid" href="#sessions/new"><Icon name="plus" size={17} /> Yeni oturum</a>
+              <a className="button studio-action-outline" href="#members/new"><Icon name="member-add" size={17} /> Yeni üye</a>
+            </div>
           </div>
+        </article>
+
+        <article className="panel dash-card dash-activity">
+          <div className="dash-card-head"><h2>Katılım</h2><span className="meta-pill">Son 8 hafta</span></div>
+          {weeks ? <>
+            <ActivityChart weeks={weeks} unit="rez." />
+            <div className="activity-stats">
+              <span><strong>{weeks.at(-1).count}</strong><small>Bu hafta</small></span>
+              <span><strong>{Math.max(...weeks.map((w) => w.count))}</strong><small>En yoğun hafta</small></span>
+              <span><strong>{(weeks.reduce((sum, w) => sum + w.count, 0) / weeks.length).toLocaleString('tr-TR', { maximumFractionDigits: 1 })}</strong><small>Haftalık ortalama</small></span>
+            </div>
+          </> : <p className="insight-empty">{sessions.error ? sessions.error.message : 'Yükleniyor…'}</p>}
+        </article>
+
+        <div className="dash-side">
+          <article className="panel dash-card dash-plan">
+            <div className="dash-card-head"><h2>Aylık tahsilat</h2><span className="dash-percent">%{collectedRate}</span></div>
+            <p className="muted">{month ? `${money(month.collected)} tahsil edildi · ${money(month.pending)} bekliyor` : 'Rapor yükleniyor…'}</p>
+            <span className="plan-track"><span style={{ width: `${collectedRate}%` }} /></span>
+            <div className="bar-labels"><small>Tahsilat</small><small><a className="text-button" href="#reports">Raporlar →</a></small></div>
+          </article>
+          <article className="panel dash-card dash-membership">
+            <div className="dash-card-head"><h2>Bugünkü doluluk</h2></div>
+            <div className="membership-row">
+              <div><p className="muted">{data.todaySessionCount ? `${booked} / ${capacity} yer dolu` : 'Bugün ders yok'}</p><strong className="membership-date">{shortDateLabel(today)}</strong></div>
+              <Gauge percent={occupancy} value={`%${occupancy}`} label="doluluk" />
+            </div>
+          </article>
         </div>
-        <TodaySchedule sessions={data.todaySessions} selectedRoom={selectedRoom} onRoomChange={setSelectedRoom} />
-        <div className="panel-footnote">Saatler Türkiye saatine göre gösterilir.<span className="mobile-table-note"> Tabloyu yana kaydırabilirsiniz.</span></div>
-      </section>
+
+        <article className="panel dash-card dash-tasks">
+          <div className="dash-card-head"><h2>Bugün yapılacaklar</h2><span className="dash-percent">{done}/{tasks.length}</span></div>
+          <ul className="task-list">{tasks.map((t) => <li key={t.key} className={t.count === 0 ? 'done' : ''}>
+            <span className="task-icon"><Icon name={t.count === 0 ? 'check' : t.icon} size={16} /></span>
+            <a href={t.href}><strong>{t.count === 0 ? `${t.title}: yok` : `${t.count} ${t.title.toLocaleLowerCase('tr-TR')}`}</strong><small>{t.hint}</small></a>
+            <span className="task-ring" aria-label={t.count === 0 ? 'Tamam' : 'Bekliyor'} />
+          </li>)}</ul>
+          <div className="dash-card-foot">
+            <span><Icon name="radar" size={16} /> Takip listeleri gerçek kayıtlardan</span>
+            <button type="button" className="text-button" onClick={reloadAll}>Yenile ↻</button>
+          </div>
+        </article>
+
+        <article className="panel dash-card dash-schedule">
+          <div className="dash-card-head"><h2>Bugünkü program</h2><a className="meta-pill" href="#sessions"><Icon name="calendar" size={14} /> Tüm program</a></div>
+          {data.todaySessions.length === 0 ? <p className="insight-empty">Bugün planlanmış ders yok. <a href="#sessions/new">Oturum ekle</a></p>
+            : <ol className="timeline">{data.todaySessions.map((s) => {
+              const full = s.bookedCount >= s.capacity;
+              return <li key={s.id}>
+                <span className="timeline-time">{s.time}<small>{s.room}</small></span>
+                <div className={`timeline-chip ${s.bookedCount > 0 ? 'status-booked' : ''}`}>
+                  <span><strong>{s.lesson}</strong><small>{s.trainer} · {s.room}</small></span>
+                  <span className={`badge ${full ? 'unpaid' : 'paid'}`}>{s.bookedCount}/{s.capacity}{full ? ' · Dolu' : ''}</span>
+                </div>
+              </li>;
+            })}</ol>}
+        </article>
+
+        <article className="dash-card dash-note">
+          <span className="dash-note-orb"><Icon name="member-add" size={22} /></span>
+          <p className="eyebrow">SON EKLENEN ÜYELER</p>
+          {latest ? <>
+            <blockquote>{latest.name}</blockquote>
+            <div className="note-avatars">{data.recentMembers.slice(0, 5).map((m) => <a key={m.id} href={`#profile/${m.id}`} className="user-avatar" title={`${m.name} · ${statusLabel[m.status]}`}>{initials(m.name)}</a>)}</div>
+            <small>Üye no #{latest.id}{latest.lessonCredits !== null ? ` · ${latest.lessonCredits} ders hakkı` : ' · Sınırsız paket'}</small>
+          </> : <blockquote>Henüz üye yok.</blockquote>}
+          <a className="text-button" href="#members">Tüm üyeler →</a>
+        </article>
+      </div>
 
       <div className="insight-grid">
         <section className="panel insight-panel" aria-labelledby="expiring-title">
@@ -128,6 +181,6 @@ export default function HomePage() {
             </li>)}</ul>}
         </section>
       </div>
-    </>}</Resource>
-  </>;
+    </>;
+  }}</Resource>;
 }
