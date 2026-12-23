@@ -509,3 +509,27 @@ textarea { font: inherit; }
 .auth-form .feedback { margin: 0; padding: 14px 18px; border-radius: 18px; }
 .auth-form .feedback p { margin: 4px 0 0; line-height: 1.5; }
 .auth-form .field-hint { color: var(--warning, #d9a441); }
+
+/* ---------- Üst çubuk ve tablolar: her ekran genişliğinde taşmadan sığar (EKLENDİ) ---------- */
+/* Yalnızca ekran okuyucu için yazılan başlıklar tablonun içinde kalır; telefonda sayfayı yana kaydırmaz. */
+.table-scroll { position: relative; }
+.toolbar-title { min-width: 0; }
+.toolbar-title strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.toolbar-actions { flex-shrink: 0; }
+/* Tablet: yan menü açıkken dar kalan üst çubukta yazılar gizlenir, simgeler kalır. */
+@media (max-width: 1100px) {
+  .toolbar { padding-inline: 20px; }
+  .toolbar .theme-label, .toolbar .toolbar-program span, .toolbar .user-meta { display: none; }
+}
+@media (max-width: 760px) { .toolbar { padding-inline: 14px; gap: 8px; } }
+/* Küçük telefon: ders programı bağlantısı zaten menüde olduğu için üst çubuktan kalkar. */
+@media (max-width: 400px) { .toolbar .toolbar-program { display: none; } }
+/* Üye menüsünün tüm başlıkları görünsün: yer yetmediğinde menü ikinci satıra iner. */
+@media (max-width: 1640px) {
+  .member-top { flex-wrap: wrap; }
+  .member-nav { order: 3; flex-basis: 100%; }
+  .member-actions { margin-left: auto; }
+}
+/* Tablette yarım daire gösterge daralmaz, yazının altına geçer. */
+.membership-row .gauge { flex-shrink: 0; }
+@media (min-width: 761px) and (max-width: 1000px) { .membership-row { flex-wrap: wrap; justify-content: center; text-align: center; } }

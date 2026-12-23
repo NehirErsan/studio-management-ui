@@ -131,6 +131,14 @@ Boş/yalnızca boşluk ad, negatif veya 2'den fazla ondalıklı tutar, geçersiz
 ## 6. Mobil uyum
 760 px altında menü hamburger düğmesiyle açılır, tablolar yana kaydırılır, rapor kartları 2 sütuna, formlar tek sütuna iner; haftalık takvim yatay kaydırılır. Yazdırırken menü ve düğmeler gizlenir.
 
+| Ekran | Genişlik | Ne değişir? |
+|---|---|---|
+| Bilgisayar | 1100 px üstü | Yan menü, yazılı üst çubuk, 3 sütunlu pano |
+| Tablet | 761 – 1100 px | Yan menü kalır, üst çubukta yalnızca simgeler, 2 sütunlu pano |
+| Telefon | 760 px ve altı | Menü ☰ düğmesiyle açılır, tek sütun, tablolar kendi içinde yana kayar |
+
+28 ekran, 320 – 2560 px arasında 13 genişlikte ölçüldü (364 ölçüm): hiçbirinde sayfa yana taşmıyor.
+
 ## 7. Git akışı
 `main` = doğrulanmış sürüm (ilk commit hocanın başlangıç UI sürümü) · `developer` = geliştirmeler (özellik başına commit) · doğrulandıktan sonra `developer → main` Pull Request.
 
