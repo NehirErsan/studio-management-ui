@@ -1,8 +1,19 @@
 // Yükleme, hata, boş liste ve veri hazır durumlarını ekranda ayırır.
 // (DEĞİŞTİ) 409 (iş kuralı) ve 404 için ayrı, anlaşılır başlıklar.
+// (DEĞİŞTİ) Her durum kodunun kullanıcıya görünen başlığı; kod numarası yerine ne olduğu yazılır.
+const errorTitles = {
+  400: 'Form bilgilerini kontrol edin',
+  401: 'Giriş yapılamadı',
+  403: 'Bu işlem için yetkiniz yok',
+  404: 'Kayıt bulunamadı',
+  409: 'İşlem engellendi',
+  429: 'Çok fazla deneme yapıldı',
+  503: 'Veritabanına ulaşılamıyor',
+};
 export function ErrorMessage({ error, retry }) {
   if (!error) return null;
-  return <div className="feedback error" role="alert"><strong>{error.status === 400 ? 'Form bilgilerini kontrol edin' : error.status === 409 ? 'İşlem engellendi' : error.status === 404 ? 'Kayıt bulunamadı' : error.status ? `İstek tamamlanamadı (${error.status})` : 'Bağlantı sorunu'}</strong><p>{error.message}</p>{error.details?.length > 0 && <ul>{error.details.map((text, i) => <li key={i}>{text}</li>)}</ul>}{retry && <button className="button secondary" onClick={retry}>Tekrar dene</button>}</div>;
+  const title = errorTitles[error.status] ?? (error.status ? `İstek tamamlanamadı (${error.status})` : 'Bağlantı sorunu');
+  return <div className="feedback error" role="alert"><strong>{title}</strong><p>{error.message}</p>{error.details?.length > 0 && <ul>{error.details.map((text, i) => <li key={i}>{text}</li>)}</ul>}{retry && <button className="button secondary" onClick={retry}>Tekrar dene</button>}</div>;
 }
 export function Resource({ resource, children, empty = 'Henüz kayıt bulunmuyor.' }) {
   if (resource.loading) return <div className="feedback loading" role="status"><span className="spinner" /> Veriler yükleniyor…</div>;
