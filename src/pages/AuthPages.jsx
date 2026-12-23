@@ -46,6 +46,9 @@ export function WelcomePage({ offline }) {
   </AuthShell>;
 }
 
+// Dosyadan kopyalanan şifrelere sık sık görünmeyen boşluk eklenir; kullanıcı uyarılır, şifre değiştirilmez.
+const hasEdgeSpace = (value) => value !== value.trim();
+
 // Küçük, kendi kendine yeten form: alan kuralları önce tarayıcıda, sonra API'de denetlenir.
 function AuthForm({ fields, submitLabel, onSubmit, footer }) {
   const [values, setValues] = useState(() => Object.fromEntries(fields.map((f) => [f.name, f.initial ?? ''])));
@@ -73,10 +76,12 @@ function AuthForm({ fields, submitLabel, onSubmit, footer }) {
             {icon && <Icon name={icon} size={18} />}
             <input type={isPassword && visible[name] ? 'text' : type} value={values[name]} autoComplete={autoComplete} placeholder={placeholder}
               aria-invalid={errors[name] ? 'true' : undefined} aria-describedby={errors[name] ? `${name}-error` : undefined}
-              onChange={(e) => { setValues((v) => ({ ...v, [name]: e.target.value })); setErrors((x) => ({ ...x, [name]: '' })); }} />
+              onChange={(e) => { setValues((v) => ({ ...v, [name]: e.target.value })); setErrors((x) => ({ ...x, [name]: '' })); setError(null); }} />
             {isPassword && <button type="button" className="reveal" aria-label={visible[name] ? 'Şifreyi gizle' : 'Şifreyi göster'} onClick={() => setVisible((v) => ({ ...v, [name]: !v[name] }))}><Icon name="eye" size={18} /></button>}
           </span>
-          {errors[name] ? <small id={`${name}-error`} className="field-error">{errors[name]}</small> : help && <small>{help}</small>}
+          {errors[name] ? <small id={`${name}-error`} className="field-error">{errors[name]}</small>
+            : isPassword && hasEdgeSpace(values[name]) ? <small className="field-hint" role="status">Şifrenin başında veya sonunda boşluk var. Kopyalarken eklenmiş olabilir.</small>
+              : help && <small>{help}</small>}
         </label>;
       })}
       <ErrorMessage error={error} />

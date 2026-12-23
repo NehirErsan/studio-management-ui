@@ -505,3 +505,7 @@ textarea { font: inherit; }
 .note-avatars .user-avatar { margin-right: -8px; border: 2px solid rgba(255,255,255,.35); color: #fff4f3; }
 .dash-photo .studio-kicker { color: #f3c9cf; }
 .insight-grid { margin-top: 22px; }
+/* Giriş formundaki hata kutusu ve şifre uyarısı */
+.auth-form .feedback { margin: 0; padding: 14px 18px; border-radius: 18px; }
+.auth-form .feedback p { margin: 4px 0 0; line-height: 1.5; }
+.auth-form .field-hint { color: var(--warning, #d9a441); }
