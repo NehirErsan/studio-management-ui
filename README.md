@@ -132,7 +132,21 @@ Boş/yalnızca boşluk ad, negatif veya 2'den fazla ondalıklı tutar, geçersiz
 760 px altında menü hamburger düğmesiyle açılır, tablolar yana kaydırılır, rapor kartları 2 sütuna, formlar tek sütuna iner; haftalık takvim yatay kaydırılır. Yazdırırken menü ve düğmeler gizlenir.
 
 ## 7. Git akışı
-`main` = hocanın başlangıç UI sürümü · `developer` = geliştirmeler (özellik başına commit) · doğrulandıktan sonra `developer → main` Pull Request.
+`main` = doğrulanmış sürüm (ilk commit hocanın başlangıç UI sürümü) · `developer` = geliştirmeler (özellik başına commit) · doğrulandıktan sonra `developer → main` Pull Request.
 
 ## 8. Başlangıç reposu
 Hocanın gönderdiği **Studio Management UI** (React 19 + Vite) başlangıç projesi üzerine geliştirildi; ilk commit o sürümdür.
+
+## 9. Değerlendirme kriterleri ve projedeki karşılıkları (BPR215 İnternet Programcılığı I)
+
+| Kriter | Puan | Projede nerede? |
+|---|---|---|
+| Ekranların işlevselliği, kendi eklenen özellikler, sayfa geçişi ve parametre aktarımı | 20 | 3 ve 3.1 bölüm (eklenen ekranlar). Adres biçimi `#sayfa/parametre`; ör. `#member-dues/5`, `#profile/5`, `#journey/5` → `App.jsx` içinde `route.split('/')` ile üye kimliği sayfaya `memberId` prop'u olarak verilir (2. bölüm). |
+| React component yapısı, layout ve kod düzeni | 10 | 2. bölüm. `pages/` ekranlar, `components/` tekrar kullanılan parçalar (`Sidebar`, `ConfirmDialog`, `EditForm`, `Feedback` …), `layouts/` ortak yerleşim (`DashboardLayout`, `MemberLayout`), `services/` API çağrıları. |
+| Tasarım, responsive yapı, kullanım kolaylığı | 10 | 5. bölüm (Bordo / Antrasit temaları) ve 6. bölüm (mobil uyum). |
+| API bağlantısı, CRUD, form validation, yüklenme ve hata durumları | 15 | Tüm ekranlar API'ye bağlı; CRUD: üye, salon, eğitmen, ders türü, oturum, aidat. Doğrulama `utils/validation.js` + `EditForm`; durumlar `hooks/useResource.js` + `components/Feedback.jsx` (yükleniyor / boş / hata + Tekrar dene). |
+| Anlamlı commit geçmişi | 4 | `developer` dalı: `feat(ui): üye silme …`, `feat(ui): salon, eğitmen ve ders türü …`, `feat(ui): aidat takibi ekranı ve raporlar …`, `feat(auth-ui)`, `feat(platform-ui)` … |
+| Branch ve pull request kullanımı | 3 | `developer` → `main` Pull Request'leri; GitHub → Pull requests → Closed sekmesinde görülebilir. |
+| README ve kurulum bilgileri | 3 | 1. bölüm çalıştırma, 3. bölüm katkılar, 8. bölüm başlangıç reposu. |
+
+**Network'te gösterilecek istek:** Üyeler → Sil → onay. F12 → Network → Fetch/XHR: `DELETE http://localhost:5050/api/members/deleteMember/{id}` → **204 No Content**; hemen ardından `GET getMembers` ile liste yenilenir. Hata olursa (ör. API kapalı veya 404) pencere açık kalır ve API'nin `detail` mesajı gösterilir.
